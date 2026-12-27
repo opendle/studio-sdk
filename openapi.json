@@ -3050,7 +3050,9 @@
                 "enum": [
                   "minimax-h3",
                   "muse_video_2_0",
-                  "kling4_0",
+                  "kling_4_5_preview",
+                  "seedance_2_6",
+                  "seedance_2_6_flash",
                   "seedance_2_5",
                   "happy_wan",
                   "happy_wan_prime"
@@ -3664,7 +3666,9 @@
                 "enum": [
                   "minimax-h3",
                   "muse_video_2_0",
-                  "kling4_0",
+                  "kling_4_5_preview",
+                  "seedance_2_6",
+                  "seedance_2_6_flash",
                   "seedance_2_5",
                   "happy_wan",
                   "happy_wan_prime"
@@ -3940,7 +3944,9 @@
                 "enum": [
                   "minimax-h3",
                   "muse_video_2_0",
-                  "kling4_0",
+                  "kling_4_5_preview",
+                  "seedance_2_6",
+                  "seedance_2_6_flash",
                   "seedance_2_5",
                   "happy_wan",
                   "happy_wan_prime"
@@ -10756,7 +10762,9 @@
                 "enum": [
                   "minimax-h3",
                   "muse_video_2_0",
-                  "kling4_0",
+                  "kling_4_5_preview",
+                  "seedance_2_6",
+                  "seedance_2_6_flash",
                   "seedance_2_5",
                   "happy_wan",
                   "happy_wan_prime"
@@ -16375,7 +16383,9 @@
                 "enum": [
                   "minimax-h3",
                   "muse_video_2_0",
-                  "kling4_0",
+                  "kling_4_5_preview",
+                  "seedance_2_6",
+                  "seedance_2_6_flash",
                   "seedance_2_5",
                   "happy_wan",
                   "happy_wan_prime"
@@ -19399,7 +19409,9 @@
                 "enum": [
                   "minimax-h3",
                   "muse_video_2_0",
-                  "kling4_0",
+                  "kling_4_5_preview",
+                  "seedance_2_6",
+                  "seedance_2_6_flash",
                   "seedance_2_5",
                   "happy_wan",
                   "happy_wan_prime"
@@ -19916,7 +19928,9 @@
                 "enum": [
                   "minimax-h3",
                   "muse_video_2_0",
-                  "kling4_0",
+                  "kling_4_5_preview",
+                  "seedance_2_6",
+                  "seedance_2_6_flash",
                   "seedance_2_5",
                   "happy_wan",
                   "happy_wan_prime"
@@ -20314,7 +20328,9 @@
                 "enum": [
                   "minimax-h3",
                   "muse_video_2_0",
-                  "kling4_0",
+                  "kling_4_5_preview",
+                  "seedance_2_6",
+                  "seedance_2_6_flash",
                   "seedance_2_5",
                   "happy_wan",
                   "happy_wan_prime"
