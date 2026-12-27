@@ -50,6 +50,8 @@ def test_preview_and_publish(monkeypatch, capsys):
         "Bearer fictional",
         "password=example",
         "https://studio.example.org/private",
+        "gpuserver://join#fictional",
+        "copied " + "x-y_" * 10 + "abc",
         "/home/example/test",
         "user@example.org",
     ],

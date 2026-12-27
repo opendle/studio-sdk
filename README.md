@@ -9,7 +9,7 @@ Connect an agent or Python application to a Studio workspace. Inspect a project,
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. Run these commands in the project where your agent works.
 
 ```sh
-uv tool install 'git+https://github.com/opendle/studio-sdk.git@v0.1.1'
+uv tool install 'git+https://github.com/opendle/studio-sdk.git@v0.1.2'
 studio skills install
 ```
 
@@ -27,7 +27,7 @@ The [setup walkthrough](docs/setup.md) includes an example submission and a revi
 ## Use from Python
 
 ```sh
-uv add 'opendle-studio-sdk @ git+https://github.com/opendle/studio-sdk.git@v0.1.1'
+uv add 'opendle-studio-sdk @ git+https://github.com/opendle/studio-sdk.git@v0.1.2'
 ```
 
 ```python

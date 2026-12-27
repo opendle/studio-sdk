@@ -15,7 +15,9 @@ REPOSITORY = "opendle/studio-sdk"
 SENSITIVE = re.compile(
     r"(?i)(?:\b(?:bearer|basic)\s+\S+|(?:api[_ -]?key|credential|token|secret|password|signature)\s*[:=]\s*\S+"
     r"|(?:gh[pousr]_|github_pat_|sk-|AKIA|ASIA)[A-Za-z0-9_-]{10,}|-----BEGIN .*PRIVATE KEY"
-    r"|(?:https?|s3)://|(?:/Users/|/home/|[A-Z]:\\Users\\)|\b[a-f0-9]{32,}\b"
+    r"|[a-z][a-z0-9+.-]*://|(?:/Users/|/home/|[A-Z]:\\Users\\)|\b[a-f0-9]{32,}\b"
+    # Studio session and API secrets use 32 random bytes encoded as URL-safe text.
+    r"|[a-z0-9_-]{43,}"
     r"|[\w.+-]+@[\w.-]+\.[a-z]{2,}|!\[|<img\b|[\x00-\x08\x0b-\x1f\x7f])"
 )
 
