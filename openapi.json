@@ -12000,6 +12000,27 @@
         "title": "ReadinessTargetOut",
         "type": "object"
       },
+      "RebuildProxyRequest": {
+        "additionalProperties": false,
+        "description": "Build a proxy again, with a new triangle limit for this model if given.",
+        "properties": {
+          "max_triangles": {
+            "anyOf": [
+              {
+                "maximum": 2000000.0,
+                "minimum": 1000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Triangles"
+          }
+        },
+        "title": "RebuildProxyRequest",
+        "type": "object"
+      },
       "RecordCostRequest": {
         "additionalProperties": false,
         "description": "A cost and what it paid for. A repeat with the same key returns the entry.",
@@ -21423,7 +21444,7 @@
     }
   },
   "info": {
-    "title": "OpenDLE Studio API",
+    "title": "Scenes.run API",
     "version": "dev"
   },
   "openapi": "3.1.0",
@@ -21811,6 +21832,66 @@
         "x-mcp": {
           "description": "Move an asset image to another asset or subgroup. The image ID, approval, comments, and recipe stay with it. Studio transfers explicit project and shot pins to the destination. Clear a 3D camera pin before moving an image between assets. Send expected_row_version to refuse a stale move.",
           "name": "move_asset_image"
+        }
+      }
+    },
+    "/api/v1/asset-items/{item_id}/proxy": {
+      "put": {
+        "description": "Build the light proxy of a 3D model again. `max_triangles` sets the limit of this model and its later versions; null uses the limit of the workspace. The build replaces a supplied `metadata.proxy_media_id`. Studio builds the proxies of assembly models by itself. `studio_read_assembly` shows the state.",
+        "operationId": "rebuild_model_proxy_api_v1_asset_items__item_id__proxy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RebuildProxyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Rebuild Model Proxy Api V1 Asset Items  Item Id  Proxy Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rebuild Model Proxy",
+        "tags": [
+          "assemblies"
+        ],
+        "x-access": "produce",
+        "x-mcp": {
+          "description": "Build the light proxy of a 3D model again. `max_triangles` sets the limit of this model and its later versions; null uses the limit of the workspace. The build replaces a supplied `metadata.proxy_media_id`. Studio builds the proxies of assembly models by itself. `studio_read_assembly` shows the state.",
+          "name": "rebuild_model_proxy"
         }
       }
     },
@@ -23100,7 +23181,7 @@
     },
     "/api/v1/compute": {
       "get": {
-        "description": "Read paired machines, supported workloads, compute policy and the last 100 private jobs with their output media IDs.",
+        "description": "Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs.",
         "operationId": "read_compute_api_v1_compute_get",
         "responses": {
           "200": {
@@ -23122,7 +23203,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Read paired machines, supported workloads, compute policy and the last 100 private jobs with their output media IDs.",
+          "description": "Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs.",
           "name": "read_compute"
         }
       }
@@ -25406,7 +25487,8 @@
                     "media_derivatives",
                     "audio_preview",
                     "vocal_stem",
-                    "music_master"
+                    "music_master",
+                    "model_proxy"
                   ],
                   "type": "string"
                 },
@@ -27223,7 +27305,7 @@
         }
       },
       "put": {
-        "description": "Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. Send the manifest as `manifest`; Studio takes the fields that the request does not send from it. Each change puts the package back in review.",
+        "description": "Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. An agent with a build tool can send its result as `manifest`; Studio takes the fields that the request does not send from it. Each change puts the package back in review.",
         "operationId": "submit_release_package_api_v1_projects__project_id__release_package_put",
         "parameters": [
           {
@@ -27274,7 +27356,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. Send the manifest as `manifest`; Studio takes the fields that the request does not send from it. Each change puts the package back in review.",
+          "description": "Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. An agent with a build tool can send its result as `manifest`; Studio takes the fields that the request does not send from it. Each change puts the package back in review.",
           "name": "submit_release_package"
         }
       }

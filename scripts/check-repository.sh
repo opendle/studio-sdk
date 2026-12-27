@@ -12,5 +12,5 @@ uv build --wheel --out-dir "$tmp"
 uv venv "$tmp/clean"
 uv pip install --python "$tmp/clean" "$tmp"/*.whl
 "$tmp/clean/bin/studio" --version
-"$tmp/clean/bin/studio" skills install --project "$tmp/example"
-test -s "$tmp/example/.agents/skills/studio/SKILL.md"
+"$tmp/clean/bin/studio" setup "$tmp/example"
+test -s "$tmp/example/.claude/skills/studio/SKILL.md"

@@ -52,13 +52,12 @@ def test_sdk_contract():
 
 
 def test_install_preserves_customization(tmp_path):
-    names = install(tmp_path)
-    assert {"studio", "studio-assets", "studio-review", "studio-release"} <= set(names)
-    assert install(tmp_path) == names
+    first = install(tmp_path)
+    assert {"studio", "studio-feedback", "studio-review"} <= set(first.skills)
+    assert install(tmp_path) == first
     path = tmp_path / ".agents/skills/studio/SKILL.md"
     path.write_text("local notes")
-    with pytest.raises(ValueError, match="existing skill"):
-        install(tmp_path)
+    assert install(tmp_path).kept == ["studio"]
     assert path.read_text() == "local notes"
 
 

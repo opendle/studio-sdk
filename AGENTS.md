@@ -1,6 +1,10 @@
-# OpenDLE Studio SDK
+# Scenes.run SDK: maintainer instructions
 
-This repository is public and MIT licensed. Agents maintain it for Studio users.
+These rules are for work on this repository. To use Scenes.run, follow
+https://scenes.run/docs/agent-setup.md. To report a problem, follow
+https://scenes.run/docs/feedback.md.
+
+This repository is public and MIT licensed. Agents maintain it for the users of Scenes.run.
 
 - Publish only the public interface, neutral operational instructions and synthetic examples.
 - Keep credentials, pairing links, private hosts, machine paths, customer data, unpublished media, prompts, internal playbooks and provider policies out of files, commits, test output and issues.
@@ -9,4 +13,6 @@ This repository is public and MIT licensed. Agents maintain it for Studio users.
 - Keep public routes and schemas in [openapi.json](openapi.json). Import the reviewed public contract and regenerated client together. Do not hand-edit generated models or methods.
 - Keep shared CLI behavior in [commands.py](studio_sdk/commands.py). Ship self-contained operational skills in [studio_sdk/skills](studio_sdk/skills).
 - Run `./scripts/check-repository.sh`. Review new files, generated text and the complete staged diff for private information. Stage explicit paths and push validated work to main without force.
-- Release an immutable version tag only after checking the wheel on a clean install. Keep installation examples in sync with published versions.
+- Keep user documentation in `../scenes-public/content/docs`, not here. `docs/` holds only links for old addresses.
+- Release with `./scripts/release.sh`. It checks the repository, tags the version of `pyproject.toml` and moves the branch `stable`. Installed commands update themselves from `stable`, so never push to it by hand and never move it back.
+- Never break an installed command: its working folder has the manifest of an older version.

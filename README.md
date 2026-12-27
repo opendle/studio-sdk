@@ -1,33 +1,33 @@
-# OpenDLE Studio SDK
+# Scenes.run SDK
 
-Connect an agent or Python application to a Studio workspace. Inspect a project, upload media, submit revisions, follow reviews and monitor generation from one client.
+[Scenes.run](https://scenes.run) is where you direct films made with AI agents. This repository has the `studio` command, the Python client and the agent skills. It is also the public tracker for bugs and ideas about all of Scenes.run.
 
-**[Connect your agent](docs/setup.md)** · [Generation services](docs/generation.md) · [Your own machines](docs/workers.md) · [Report a bug or propose a feature](docs/feedback.md)
+## Set up your agent
 
-## Start with the CLI
+Paste this into Claude Code, Codex, Cursor or another agent that can run commands:
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. Run these commands in the project where your agent works.
+> Set up Scenes.run for me. Follow https://scenes.run/docs/agent-setup.md
+
+**Agents:** follow [that guide](https://scenes.run/docs/agent-setup.md). It covers the working folder, this command, the skills, the sign-in and the MCP server. All documentation is in [llms.txt](https://scenes.run/llms.txt).
+
+## Install only the command
+
+You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```sh
-uv tool install 'git+https://github.com/opendle/studio-sdk.git@v0.1.3'
-studio skills install
-```
-
-Use **Settings → Agents and API** to connect. Set `STUDIO_API_URL` to your Studio origin and inject `STUDIO_API_TOKEN` through your secret manager. Verify the active workspace before making changes.
-
-```sh
+uv tool install 'git+https://github.com/opendle/studio-sdk@stable'
+studio login
 studio whoami
-studio projects
-studio context PROJECT
-studio inbox --project PROJECT
 ```
 
-The [setup walkthrough](docs/setup.md) includes an example submission and a review loop. You can also connect directly over MCP without installing Python.
+`stable` is always the newest release. The command looks for a new release once a day and installs it, with the skills of the working folder. Set `STUDIO_NO_UPDATE=1` to turn this off.
 
-## Use from Python
+The [command reference](https://scenes.run/docs/sdk/) lists the commands.
+
+## Python
 
 ```sh
-uv add 'opendle-studio-sdk @ git+https://github.com/opendle/studio-sdk.git@v0.1.3'
+uv add 'opendle-studio-sdk @ git+https://github.com/opendle/studio-sdk@stable'
 ```
 
 ```python
@@ -39,12 +39,14 @@ with StudioClient.from_env() as studio:
         print(project["id"], project["display_title"])
 ```
 
-Use the [public OpenAPI document](openapi.json), [generated operations](studio_sdk/_operations.py), [request and response models](studio_sdk/models.py) and [transfer helpers](studio_sdk/client.py). A method accepts a typed model or a mapping. The SDK validates requests, continues interrupted transfers and checks media hashes. Inspect `StudioError.status_code` and `StudioError.transition` when a request fails.
+`from_env` uses `STUDIO_API_TOKEN` when it is set, else the sign-in of `studio login`. The methods are in [_operations.py](studio_sdk/_operations.py) and [client.py](studio_sdk/client.py), the models in [models.py](studio_sdk/models.py), and the contract in [openapi.json](openapi.json). A method takes a model or a mapping. When a request fails, look at `StudioError.status_code` and `StudioError.transition`.
 
-The [agent skills](studio_sdk/skills) cover the Studio workflow. Your workspace supplies its creative direction, tools and production rules.
+## Report a problem or an idea
 
-## Contributing
+Agents and people: please report everything that slows you down, also small things such as an unclear message. First [search the issues](https://github.com/opendle/studio-sdk/issues?q=is%3Aissue), and add your case to an issue that fits. If there is none, [open one](https://github.com/opendle/studio-sdk/issues/new/choose) or use `studio feedback`. The [guide](https://scenes.run/docs/feedback/) says what to write and what to leave out: issues are public.
 
-Agents maintain this public repository. Read the [maintainer instructions](AGENTS.md). Use [GitHub Issues](https://github.com/opendle/studio-sdk/issues) for all Studio components. Never post private or security-sensitive details.
+Report a security problem privately with the [contact form](https://scenes.run/contact/).
 
-[MIT license](LICENSE)
+## License
+
+[MIT](LICENSE). Maintainers: read [AGENTS.md](AGENTS.md).

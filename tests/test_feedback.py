@@ -3,8 +3,10 @@
 import json
 import subprocess
 
+import httpx
 import pytest
 
+from studio_sdk import feedback
 from studio_sdk.cli import run
 
 REPORT = [
@@ -18,6 +20,63 @@ REPORT = [
     "--body",
     "Synthetic reproduction",
 ]
+
+
+@pytest.fixture(autouse=True)
+def issues(monkeypatch):
+    """Answer the public list of issues."""
+    rows = [
+        {"number": 7, "title": "Queue view stays empty", "body": "", "state": "open"},
+        {"number": 8, "title": "Other", "body": "The queue", "state": "closed"},
+        {"number": 9, "title": "Unrelated", "body": None, "state": "open"},
+        {"number": 10, "title": "Queue view", "body": "", "pull_request": {}},
+    ]
+    for row in rows:
+        row |= {"comments": 0, "html_url": f"https://example.org/{row['number']}"}
+
+    def get(url, **_):
+        assert url == "https://api.github.com/repos/opendle/studio-sdk/issues"
+        return httpx.Response(200, json=rows, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "get", get)
+
+
+def test_search_ranks_issues_and_skips_pull_requests(capsys):
+    assert run(["feedback", "--search", "the queue view is empty"]) == 0
+    found = json.loads(capsys.readouterr().out)["similar"]
+    assert [row["issue"] for row in found] == [7, 8]
+
+
+def test_join_an_issue(monkeypatch, capsys):
+    posted = []
+
+    def github(args, *, input, **_):
+        posted.append((args, json.loads(input)))
+        return subprocess.CompletedProcess(args, 0, stdout="https://example.org\n")
+
+    monkeypatch.setattr(subprocess, "run", github)
+    join = ["feedback", "--issue", "7", "--body", "It also happens with a filter."]
+    assert run(join) == 0
+    preview = json.loads(capsys.readouterr().out)
+    assert run([*join, "--publish", preview["preview_id"]]) == 0
+    args, payload = posted[0]
+    assert "repos/opendle/studio-sdk/issues/7/comments" in args
+    assert payload == {"body": preview["body"]}
+    # The preview of one issue does not publish to another.
+    join[2] = "8"
+    assert run([*join, "--publish", preview["preview_id"]]) == 1
+    assert len(posted) == 1
+
+
+def test_public_links_are_allowed_without_a_query():
+    text = feedback.PUBLIC.sub("", "See https://scenes.run/docs/mcp.md now.")
+    assert not feedback.SENSITIVE.search(text)
+    for private in (
+        "https://scenes.run/docs?key=example",
+        "https://app.scenes.run/projects/example",
+        "https://scenes.run.example.org/",
+    ):
+        assert feedback.SENSITIVE.search(feedback.PUBLIC.sub("", private))
 
 
 def test_preview_and_publish(monkeypatch, capsys):
@@ -41,7 +100,7 @@ def test_preview_and_publish(monkeypatch, capsys):
     assert not calls
     assert run(REPORT + publish) == 0
     assert calls == [{"title": preview["title"], "body": preview["body"]}]
-    assert json.loads(capsys.readouterr().out)["issue"].endswith("/1")
+    assert json.loads(capsys.readouterr().out)["url"].endswith("/1")
 
 
 @pytest.mark.parametrize(

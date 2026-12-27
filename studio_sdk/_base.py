@@ -11,6 +11,7 @@ from urllib.parse import quote
 import httpx
 from pydantic import ValidationError
 
+from studio_sdk.auth import LoginError, api_origin, stored_login
 from studio_sdk.models import TransitionConflictOut, TransitionErrorOut
 
 if TYPE_CHECKING:
@@ -86,7 +87,7 @@ class BaseClient:
     def __init__(
         self,
         api_url: str,
-        api_token: str,
+        api_token: str | httpx.Auth,
         *,
         transport: httpx.BaseTransport | None = None,
         timeout_s: float = 60.0,
@@ -95,6 +96,8 @@ class BaseClient:
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         """Connect to API_URL (the Studio origin, without `/api/v1`).
+
+        API_TOKEN is a workspace token, or the `StoredLogin` of `studio login`.
 
         TRANSPORT replaces the HTTP transport, for example
         `httpx.MockTransport` in tests. A GET, PUT, or DELETE, and a request
@@ -105,12 +108,16 @@ class BaseClient:
         self.retries = retries
         self.backoff_s = backoff_s
         self._sleep = sleep
+        headers = {"Accept": "application/json"}
+        auth = None
+        if isinstance(api_token, str):
+            headers["Authorization"] = f"Bearer {api_token}"
+        else:
+            auth = api_token
         self._http = httpx.Client(
             base_url=self.api_url,
-            headers={
-                "Authorization": f"Bearer {api_token}",
-                "Accept": "application/json",
-            },
+            headers=headers,
+            auth=auth,
             timeout=httpx.Timeout(timeout_s, connect=10.0),
             trust_env=False,
             transport=transport,
@@ -118,13 +125,19 @@ class BaseClient:
 
     @classmethod
     def from_env(cls, **options: Any) -> Self:
-        """Build a client from `STUDIO_API_URL` and `STUDIO_API_TOKEN`."""
-        url = os.environ.get("STUDIO_API_URL", "").strip()
+        """Use `STUDIO_API_TOKEN` when it is set, else the sign-in of `studio login`.
+
+        `STUDIO_API_URL` selects another origin than https://app.scenes.run.
+        """
+        url = api_origin()
         token = os.environ.get("STUDIO_API_TOKEN", "").strip()
-        if not url or not token:
-            msg = "Set STUDIO_API_URL and STUDIO_API_TOKEN."
-            raise ValueError(msg)
-        return cls(url, token, **options)
+        if token:
+            return cls(url, token, **options)
+        login = stored_login(url)
+        if login is None:
+            msg = f"Not signed in to {url}. Run `studio login`."
+            raise LoginError(msg)
+        return cls(url, login, **options)
 
     def close(self) -> None:
         """Close the connection pool."""

@@ -64,6 +64,7 @@ from studio_sdk.models import (
     PublishingSettingsPatch,
     PublishingSettingsResponse,
     PublishToPopsterRequest,
+    RebuildProxyRequest,
     RecordCostRequest,
     RecordSongDraft,
     ReelTimesResponse,
@@ -219,6 +220,21 @@ class Operations(BaseClient):
                 "POST",
                 f"/api/v1/asset-items/{_segment(item_id)}/move",
                 body=_body(MoveAssetImageRequest, body),
+            )
+        )
+
+    def rebuild_model_proxy(
+        self, item_id: str, body: RebuildProxyRequest | Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """Build the light proxy of a 3D model again. `max_triangles` sets the limit of this model and its later versions; null uses the limit of the workspace. The build replaces a supplied `metadata.proxy_media_id`. Studio builds the proxies of assembly models by itself. `studio_read_assembly` shows the state.
+
+        `PUT /api/v1/asset-items/{item_id}/proxy`
+        """
+        return _object(
+            self._call(
+                "PUT",
+                f"/api/v1/asset-items/{_segment(item_id)}/proxy",
+                body=_body(RebuildProxyRequest, body),
             )
         )
 
@@ -528,7 +544,7 @@ class Operations(BaseClient):
         )
 
     def read_compute(self) -> dict[str, Any]:
-        """Read paired machines, supported workloads, compute policy and the last 100 private jobs with their output media IDs.
+        """Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs.
 
         `GET /api/v1/compute`
         """
@@ -1075,6 +1091,7 @@ class Operations(BaseClient):
             "audio_preview",
             "vocal_stem",
             "music_master",
+            "model_proxy",
         ]
         | None = None,
         state: Literal["queued", "running", "done", "failed", "cancelled"]
@@ -1450,7 +1467,7 @@ class Operations(BaseClient):
     def submit_release_package(
         self, project_id: str, body: ReleasePackageRequest | Mapping[str, Any]
     ) -> dict[str, Any]:
-        """Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. Send the manifest as `manifest`; Studio takes the fields that the request does not send from it. Each change puts the package back in review.
+        """Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. An agent with a build tool can send its result as `manifest`; Studio takes the fields that the request does not send from it. Each change puts the package back in review.
 
         `PUT /api/v1/projects/{project_id}/release/package`
         """

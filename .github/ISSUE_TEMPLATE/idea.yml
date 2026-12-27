@@ -4,13 +4,14 @@ title: "[idea] "
 body:
   - type: markdown
     attributes:
-      value: This report is public. Omit private data, logs, account identifiers, credentials, links and attachments. Report security concerns privately to your service operator.
+      value: Search the open issues first, and add your case there if one fits. Small problems are welcome. This report is public. Omit private data, logs, account identifiers, credentials, links and attachments. Report a security problem at https://scenes.run/contact/ instead.
   - type: dropdown
     id: component
     attributes:
       label: Component
       options:
-        - Studio
+        - Scenes.run app
+        - Documentation
         - Python SDK or CLI
         - Agent skills
         - gpugen

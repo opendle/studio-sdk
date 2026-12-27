@@ -1,4 +1,4 @@
-"""Public Python interface to OpenDLE Studio."""
+"""Public Python interface to Scenes.run."""
 
 from studio_sdk._base import StudioError
 from studio_sdk.client import StudioClient, UploadResult, sha256_file

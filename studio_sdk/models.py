@@ -2277,6 +2277,12 @@ class ReadinessTargetOut(_Model):
     target: Literal["main", "reel"]
 
 
+class RebuildProxyRequest(_Request):
+    """Build a proxy again, with a new triangle limit for this model if given."""
+
+    max_triangles: Annotated[int, Field(ge=1000, le=2000000)] | None = None
+
+
 class RecordCostRequest(_Request):
     """A cost and what it paid for. A repeat with the same key returns the entry."""
 
@@ -4219,6 +4225,7 @@ __all__ = [
     "ReadinessProblemOut",
     "ReadinessResponse",
     "ReadinessTargetOut",
+    "RebuildProxyRequest",
     "RecordCostRequest",
     "RecordSongDraft",
     "ReelTimeOut",
