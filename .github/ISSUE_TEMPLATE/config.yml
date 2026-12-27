@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Agent reporting instructions
+    url: https://github.com/opendle/studio-sdk/blob/main/docs/feedback.md
+    about: Prepare a safe, reviewable report from your agent.

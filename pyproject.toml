@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "opendle-studio-sdk"
+version = "0.1.0"
+description = "Python client, CLI and agent skills for OpenDLE Studio"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["httpx>=0.28,<1", "pydantic>=2.11,<3"]
+
+[project.urls]
+Repository = "https://github.com/opendle/studio-sdk"
+Issues = "https://github.com/opendle/studio-sdk/issues"
+
+[project.scripts]
+studio = "studio_sdk.cli:main"
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.4", "mypy==2.4.1"]
+
+[tool.uv]
+exclude-newer = "14 days"
+
+[tool.hatch.build.targets.wheel]
+packages = ["studio_sdk"]
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.mypy]
+strict = true
+files = ["studio_sdk"]
