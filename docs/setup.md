@@ -13,7 +13,7 @@ Call `studio_read_me`. Check the workspace, role and capabilities. Use `studio_s
 Use [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and Python 3.12 or later. In the agent's project root run
 
 ```sh
-uv tool install 'git+https://github.com/opendle/studio-sdk.git@v0.1.0'
+uv tool install 'git+https://github.com/opendle/studio-sdk.git@v0.1.1'
 studio --version
 studio skills install
 ```

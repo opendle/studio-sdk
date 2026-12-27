@@ -15,7 +15,29 @@ Run `studio whoami`, then `studio gpu` or call `studio_read_gpu_status`. Inspect
 
 ## Private jobs on your machines
 
-Run `studio compute` or call `studio_read_compute` for the workspace preference, machine status and recent jobs. With permission to share the exact file with those devices, use `studio_queue_compute_job` with `media_id`, `kind` (`transcode` or `blender`) and a frame number for Blender. A private job never rents a GPU. Track its ID with `studio_read_compute` and use the output media ID when ready. Check job history before resubmitting after interruptions.
+Run `studio compute` or call `studio_read_compute` for the workspace preference, paired machines and recent jobs. Confirm permission to share the chosen file with the workspace's devices. Private jobs never rent a GPU. Set `kind` to `transcode` for a video or `blender` for a trusted, self-contained, packed Blender file already uploaded to this workspace.
+
+### Render a batch from Python
+
+This submits four frame jobs. Replace `MEDIA_ID` with the Studio media ID of your packed scene. Run the example only after the owner authorizes the render.
+
+```python
+from studio_sdk import StudioClient
+
+with StudioClient.from_env() as studio:
+    pool = studio.read_compute()
+    if pool["preference"] == "cloud":
+        raise SystemExit("Private machines are disabled.")
+    result = studio.queue_compute_job(
+        {"kind": "blender", "media_id": "MEDIA_ID", "frame": 12, "end_frame": 15}
+    )
+    frame_jobs = dict(zip(range(12, 16), result["job_ids"], strict=True))
+    print(frame_jobs)
+```
+
+Both endpoints of the range are included. Omit `end_frame` for a single frame. Each request can cover 1–100 frames. The first job's ID is also available as `result["id"]`. Use the same arguments with `studio_queue_compute_job` over MCP.
+
+Save the frame-to-job mapping. Call `studio.read_compute()["jobs"]` or `studio_read_compute` to match each job's `id` to its `state`, `frame` and `output_media_id`. Job history contains the 100 most recent entries. Record output IDs before launching another batch. Use `studio media download OUTPUT_MEDIA_ID -o frame.png` to retrieve a completed frame. If a submission is interrupted, check history before retrying to avoid duplicate work.
 
 ## Submit a generation request
 

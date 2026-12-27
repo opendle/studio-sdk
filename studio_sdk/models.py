@@ -433,6 +433,7 @@ class ClockMove(_Request):
 class ComputeRequest(_Request):
     """Transcode a video or render a frame from a trusted packed Blender file."""
 
+    end_frame: Annotated[int, Field(ge=1, le=1048574)] | None = None
     frame: Annotated[int, Field(ge=1, le=1048574)] = 1
     kind: Literal["transcode", "blender"]
     media_id: str

@@ -220,3 +220,28 @@ def test_private_compute_and_restrictions():
             client.queue_compute_job({"kind": "transcode", "media_id": "demo"})["id"]
             == "test"
         )
+
+
+def test_private_batch_returns_a_job_per_frame():
+    def response(request):
+        assert request.url.path == "/api/v1/compute/jobs"
+        body = json.loads(request.content)
+        assert body["kind"] == "blender" and body["media_id"] == "scene"
+        assert (body["frame"], body["end_frame"]) == (12, 15)
+        return httpx.Response(
+            200,
+            json={
+                "id": "first",
+                "state": "queued",
+                "job_ids": ["first", "second", "third", "last"],
+            },
+        )
+
+    with StudioClient(
+        "https://studio.example.org", "example", transport=httpx.MockTransport(response)
+    ) as client:
+        result = client.queue_compute_job(
+            {"kind": "blender", "media_id": "scene", "frame": 12, "end_frame": 15}
+        )
+    assert result["job_ids"][0] == result["id"]
+    assert dict(zip(range(12, 16), result["job_ids"], strict=True))[15] == "last"

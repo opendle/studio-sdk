@@ -536,8 +536,8 @@ class Operations(BaseClient):
 
     def queue_compute_job(
         self, body: ComputeRequest | Mapping[str, Any]
-    ) -> dict[str, str]:
-        """Send one trusted workspace video or packed .blend to a paired machine. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute.
+    ) -> dict[str, Any]:
+        """Transcode a trusted video or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute.
 
         `POST /api/v1/compute/jobs`
         """

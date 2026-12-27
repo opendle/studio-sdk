@@ -2117,6 +2117,19 @@
         "additionalProperties": false,
         "description": "Transcode a video or render a frame from a trusted packed Blender file.",
         "properties": {
+          "end_frame": {
+            "anyOf": [
+              {
+                "maximum": 1048574.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Frame"
+          },
           "frame": {
             "default": 1,
             "maximum": 1048574.0,
@@ -23100,7 +23113,7 @@
     },
     "/api/v1/compute/jobs": {
       "post": {
-        "description": "Send one trusted workspace video or packed .blend to a paired machine. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute.",
+        "description": "Transcode a trusted video or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute.",
         "operationId": "queue_compute_job_api_v1_compute_jobs_post",
         "requestBody": {
           "content": {
@@ -23117,9 +23130,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
+                  "additionalProperties": true,
                   "title": "Response Queue Compute Job Api V1 Compute Jobs Post",
                   "type": "object"
                 }
@@ -23144,7 +23155,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Send one trusted workspace video or packed .blend to a paired machine. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute.",
+          "description": "Transcode a trusted video or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute.",
           "name": "queue_compute_job",
           "open_world": true
         }
