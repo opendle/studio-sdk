@@ -889,7 +889,7 @@ class Operations(BaseClient):
         *,
         state: list[str] | None = None,
         project_id: str | None = None,
-        backend: Literal["h3", "higgsfield", "veo", "blender"] | None = None,
+        backend: Literal["h3", "higgsfield", "veo", "blender", "image"] | None = None,
         needs_package: bool | None = None,
         limit: int | None = None,
     ) -> GpuTaskListResponse:

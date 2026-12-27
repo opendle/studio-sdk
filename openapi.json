@@ -5317,7 +5317,8 @@
               "h3",
               "higgsfield",
               "veo",
-              "blender"
+              "blender",
+              "image"
             ],
             "title": "Backend",
             "type": "string"
@@ -5353,6 +5354,16 @@
               }
             ],
             "title": "Higgsfield"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "input_media_ids": {
             "items": {
@@ -6610,7 +6621,8 @@
               "h3",
               "higgsfield",
               "veo",
-              "blender"
+              "blender",
+              "image"
             ],
             "title": "Backend",
             "type": "string"
@@ -7401,6 +7413,48 @@
           "provider"
         ],
         "title": "HyperaiTarget",
+        "type": "object"
+      },
+      "ImageSettings": {
+        "additionalProperties": false,
+        "description": "Native Z-Image Turbo output and its destination in shot review.",
+        "properties": {
+          "destination": {
+            "default": "start_frame",
+            "enum": [
+              "start_frame",
+              "keyframe"
+            ],
+            "title": "Destination",
+            "type": "string"
+          },
+          "height": {
+            "maximum": 2048.0,
+            "minimum": 512.0,
+            "multipleOf": 16.0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "seed": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "width": {
+            "maximum": 2048.0,
+            "minimum": 512.0,
+            "multipleOf": 16.0,
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "seed"
+        ],
+        "title": "ImageSettings",
         "type": "object"
       },
       "InitUploadRequest": {
@@ -9714,6 +9768,17 @@
               }
             ],
             "title": "Last Seen At"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
           },
           "online": {
             "title": "Online",
@@ -24698,7 +24763,8 @@
                     "h3",
                     "higgsfield",
                     "veo",
-                    "blender"
+                    "blender",
+                    "image"
                   ],
                   "type": "string"
                 },

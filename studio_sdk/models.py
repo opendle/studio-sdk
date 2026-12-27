@@ -1036,10 +1036,11 @@ class GenerationTaskPayload(_Model):
     `providers` limits the providers that may run the task (gpugen).
     """
 
-    backend: Literal["h3", "higgsfield", "veo", "blender"]
+    backend: Literal["h3", "higgsfield", "veo", "blender", "image"]
     files: Annotated[dict[str, TaskFile], Field(max_length=72)]
     h3: dict[str, Any] | None = None
     higgsfield: dict[str, Any] | None = None
+    image: ImageSettings | None = None
     input_media_ids: Annotated[list[str], Field(max_length=80)] = Field(
         default_factory=list
     )
@@ -1264,7 +1265,7 @@ class GpuTaskOut(_Model):
     allowed_transitions: list[str] | None = None
     assigned_approval_id: str | None = None
     attempts: int
-    backend: Literal["h3", "higgsfield", "veo", "blender"]
+    backend: Literal["h3", "higgsfield", "veo", "blender", "image"]
     cancel_requested_at: datetime | None
     claim_owner: str | None
     claimed_approval_id: str | None = None
@@ -1375,6 +1376,15 @@ class GrantApprovalRequest(_Request):
         | SimulatedTarget
     )
     task_ids: Annotated[list[str], Field(max_length=200)] = Field(default_factory=list)
+
+
+class ImageSettings(_Request):
+    """Native Z-Image Turbo output and its destination in shot review."""
+
+    destination: Literal["start_frame", "keyframe"] = "start_frame"
+    height: Annotated[int, Field(ge=512, le=2048)]
+    seed: Annotated[int, Field(ge=0, le=9007199254740991)]
+    width: Annotated[int, Field(ge=512, le=2048)]
 
 
 class InitUploadRequest(_Request):
@@ -1849,6 +1859,7 @@ class PrivateMachineOut(_Model):
     drained: bool
     id: str
     last_seen_at: datetime | None
+    machine_id: str | None = None
     online: bool
 
 
@@ -4157,6 +4168,7 @@ __all__ = [
     "GpuTaskOut",
     "GpuTaskResponse",
     "GrantApprovalRequest",
+    "ImageSettings",
     "InitUploadRequest",
     "JobListResponse",
     "JobOut",
