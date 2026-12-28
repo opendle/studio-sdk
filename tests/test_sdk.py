@@ -9,7 +9,7 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from studio_sdk import StudioClient, StudioError
+from studio_sdk import StudioClient, StudioError, cli
 from studio_sdk.install import SKILLS, install
 from studio_sdk.models import CreateRevisionRequest
 
@@ -244,3 +244,73 @@ def test_private_batch_returns_a_job_per_frame():
         )
     assert result["job_ids"][0] == result["id"]
     assert dict(zip(range(12, 16), result["job_ids"], strict=True))[15] == "last"
+
+
+@pytest.mark.parametrize(
+    ("name", "frames", "role", "job"),
+    [
+        ("a.blend", None, "general", {"kind": "blender", "frame": 1, "end_frame": 1}),
+        (
+            "a.blend",
+            "12-111",
+            "general",
+            {"kind": "blender", "frame": 12, "end_frame": 111},
+        ),
+        ("a.mov", None, "video", {"kind": "transcode"}),
+    ],
+)
+def test_compute_submit(monkeypatch, tmp_path, capsys, name, frames, role, job):
+    path = tmp_path / name
+    path.write_bytes(b"example")
+    sent = []
+
+    def response(request):
+        if request.url.path == "/api/v1/compute":
+            return httpx.Response(200, json={"preference": "hybrid"})
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"id": "j1", "job_ids": ["j1"]})
+
+    def upload(self, file, *, media_role):
+        assert (file, media_role) == (path, role)
+        return "m1"
+
+    client = StudioClient(
+        "https://studio.example.org", "example", transport=httpx.MockTransport(response)
+    )
+    monkeypatch.setattr(StudioClient, "from_env", lambda: client)
+    monkeypatch.setattr(StudioClient, "upload_media_id", upload)
+    options = ["--frames", frames] if frames else []
+    assert cli.run(["compute", "submit", str(path), *options]) == 0
+    assert sent == [{**job, "media_id": "m1"}]
+    assert json.loads(capsys.readouterr().out)["job_ids"] == ["j1"]
+
+
+@pytest.mark.parametrize(
+    ("name", "frames", "preference"),
+    [
+        ("a.blend", "1-101", "hybrid"),
+        ("a.blend", "5-4", "hybrid"),
+        ("a.blend", "0", "hybrid"),
+        ("a.blend", "x", "hybrid"),
+        ("a.mov", "1", "hybrid"),
+        ("a.html", None, "hybrid"),
+        ("a.blend", None, "cloud"),
+    ],
+)
+def test_compute_submit_refuses_before_upload(tmp_path, name, frames, preference):
+    path = tmp_path / name
+    path.write_bytes(b"example")
+
+    def response(request):
+        assert request.method == "GET" and request.url.path == "/api/v1/compute"
+        return httpx.Response(200, json={"preference": preference})
+
+    with (
+        StudioClient(
+            "https://studio.example.org",
+            "example",
+            transport=httpx.MockTransport(response),
+        ) as client,
+        pytest.raises(ValueError),
+    ):
+        cli.compute_submit(path, frames, client)

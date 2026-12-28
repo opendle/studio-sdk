@@ -553,7 +553,7 @@ class Operations(BaseClient):
     def queue_compute_job(
         self, body: ComputeRequest | Mapping[str, Any]
     ) -> dict[str, Any]:
-        """Transcode a trusted video or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute.
+        """Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Blender always renders with Cycles, one PNG for each frame. No other workload runs here: no browser pages, Blender Python scripts or other code. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.
 
         `POST /api/v1/compute/jobs`
         """

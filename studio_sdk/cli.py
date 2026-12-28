@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from dataclasses import asdict
 from importlib.metadata import version
+from mimetypes import guess_type
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +18,9 @@ import httpx
 from studio_sdk import StudioClient, StudioError, auth, commands, feedback, update
 from studio_sdk.client import as_json, make_cost, revision_key
 from studio_sdk.install import find_folder, install, is_current, setup
+
+# The highest number of frames in one request to the queue.
+MAX_FRAMES = 100
 
 
 def submit(args: argparse.Namespace, client: StudioClient) -> dict[str, Any]:
@@ -52,6 +57,40 @@ def submit(args: argparse.Namespace, client: StudioClient) -> dict[str, Any]:
     )
     request.idempotency_key = revision_key(args.project, request)
     return as_json(client.create_revision(args.project, request).revision)
+
+
+def compute_submit(
+    path: Path, frames: str | None, client: StudioClient
+) -> dict[str, Any]:
+    """Queue one file on private workers. Refuse a bad request before the upload."""
+    if not path.is_file():
+        raise ValueError(f"{path}: no such file.")
+    job: dict[str, Any]
+    if path.suffix.lower() == ".blend":
+        match = re.fullmatch(r"(\d+)(?:-(\d+))?", frames or "1")
+        first, last = (int(match[1]), int(match[2] or match[1])) if match else (0, 0)
+        if not 1 <= first <= last < first + MAX_FRAMES:
+            raise ValueError(
+                f"--frames needs N or N-M, with 1 to {MAX_FRAMES} frames; got {frames!r}."
+            )
+        job = {"kind": "blender", "frame": first, "end_frame": last}
+    elif (guess_type(path.name)[0] or "").startswith("video/"):
+        if frames is not None:
+            raise ValueError("--frames applies only to a .blend file.")
+        job = {"kind": "transcode"}
+    else:
+        raise ValueError(
+            f"{path.name}: private workers take only a .blend file or a video."
+        )
+    if client.read_compute()["preference"] == "cloud":
+        raise ValueError(
+            "This workspace runs jobs only in the cloud. An admin can change "
+            "Where jobs run in Settings > Private workers."
+        )
+    job["media_id"] = client.upload_media_id(
+        path, media_role="general" if job["kind"] == "blender" else "video"
+    )
+    return {"media_id": job["media_id"], **client.queue_compute_job(job)}
 
 
 def _login(args: argparse.Namespace) -> dict[str, Any]:
@@ -148,7 +187,23 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("whoami", help="Show the workspace and what you can do in it.")
     sub.add_parser("projects", help="List the first page of projects.")
     sub.add_parser("gpu", help="Show the generation queue and its servers.")
-    sub.add_parser("compute", help="Show the private workers and their recent jobs.")
+    p = sub.add_parser(
+        "compute", help="Show the private workers and their jobs, or submit a job."
+    )
+    compute = p.add_subparsers(dest="compute_cmd")
+    p = compute.add_parser(
+        "submit",
+        help="Render a .blend file or convert a video on private workers.",
+        description="Upload a file and queue it on private workers. A packed .blend "
+        "file renders with Cycles to one PNG for each frame. A video converts to an "
+        "H.264 MP4. This never rents a server.",
+    )
+    p.add_argument("file", type=Path, metavar="FILE")
+    p.add_argument(
+        "--frames",
+        metavar="N[-M]",
+        help="Blender frames, both included, up to 100. Default: 1.",
+    )
     p = sub.add_parser(
         "api",
         help="Send a request to any API route.",
@@ -201,7 +256,11 @@ def _remote(args: argparse.Namespace, client: StudioClient) -> int:
     elif args.cmd == "gpu":
         commands.emit(as_json(client.read_gpu_status()))
     elif args.cmd == "compute":
-        commands.emit(client.read_compute())
+        commands.emit(
+            compute_submit(args.file, args.frames, client)
+            if args.compute_cmd
+            else client.read_compute()
+        )
     elif args.cmd == "api":
         commands.emit(_api(args, client))
     elif args.cmd == "submit":

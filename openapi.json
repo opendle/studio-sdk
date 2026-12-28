@@ -23308,7 +23308,7 @@
     },
     "/api/v1/compute/jobs": {
       "post": {
-        "description": "Transcode a trusted video or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute.",
+        "description": "Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Blender always renders with Cycles, one PNG for each frame. No other workload runs here: no browser pages, Blender Python scripts or other code. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
         "operationId": "queue_compute_job_api_v1_compute_jobs_post",
         "requestBody": {
           "content": {
@@ -23350,7 +23350,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Transcode a trusted video or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute.",
+          "description": "Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Blender always renders with Cycles, one PNG for each frame. No other workload runs here: no browser pages, Blender Python scripts or other code. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
           "name": "queue_compute_job",
           "open_world": true
         }
