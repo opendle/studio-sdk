@@ -1,6 +1,170 @@
 {
   "components": {
     "schemas": {
+      "ActiveWorkOut": {
+        "additionalProperties": true,
+        "description": "A generation, or one frame range of a render.",
+        "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "shot_code": {
+            "title": "Shot Code",
+            "type": "string"
+          },
+          "shot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shot Id"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
+          },
+          "variant": {
+            "description": "The ID of the catalog item.",
+            "title": "Variant",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "shot_id",
+          "shot_code",
+          "variant",
+          "progress",
+          "slot",
+          "frame",
+          "end"
+        ],
+        "title": "ActiveWorkOut",
+        "type": "object"
+      },
+      "AlignOptions": {
+        "additionalProperties": false,
+        "description": "Times of known words. The media is one recording, or an uncompressed tar of several.",
+        "properties": {
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/AlignPassage"
+            },
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Passages",
+            "type": "array"
+          },
+          "sources": {
+            "additionalProperties": {
+              "maxLength": 255,
+              "type": "string"
+            },
+            "description": "Each recording by name, with its file in the tar. One recording without a tar is `{\"lead\": \"\"}`.",
+            "maxProperties": 64,
+            "minProperties": 1,
+            "propertyNames": {
+              "maxLength": 255,
+              "minLength": 1
+            },
+            "title": "Sources",
+            "type": "object"
+          }
+        },
+        "required": [
+          "sources",
+          "passages"
+        ],
+        "title": "AlignOptions",
+        "type": "object"
+      },
+      "AlignPassage": {
+        "additionalProperties": false,
+        "description": "Known words between two times of a recording.",
+        "properties": {
+          "begin": {
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Begin",
+            "type": "number"
+          },
+          "end": {
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "End",
+            "type": "number"
+          },
+          "pieces": {
+            "description": "Lowercase romanized text. The result has one span for each piece.",
+            "items": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10000,
+            "minItems": 1,
+            "title": "Pieces",
+            "type": "array"
+          },
+          "source": {
+            "description": "A key of `sources`.",
+            "maxLength": 255,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "begin",
+          "end",
+          "pieces"
+        ],
+        "title": "AlignPassage",
+        "type": "object"
+      },
       "ArtistAccountsRequest": {
         "additionalProperties": false,
         "description": "Set the account handles of an artist, by network.\n\nA handle is stored without `@`, in the case of the request. `null` or\n`\"\"` removes the handle of the network. A network that the request does\nnot name stays.",
@@ -2217,10 +2381,185 @@
         "title": "ColabTarget",
         "type": "object"
       },
+      "ComputeJobOut": {
+        "additionalProperties": true,
+        "description": "One direct job. A render has one job for each frame.",
+        "properties": {
+          "assigned_machine_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Machine Id"
+          },
+          "attempt": {
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "enum": [
+                  "transfer",
+                  "execution",
+                  "timeout",
+                  "interrupted",
+                  "invalid_input"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the last attempt failed.",
+            "title": "Error"
+          },
+          "feature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What runs or ran it, such as `stems.gpu` or `transcode.nvenc`.",
+            "title": "Feature"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "frame": {
+            "title": "Frame",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "transcode",
+              "blender",
+              "browser",
+              "stems",
+              "demucs",
+              "transcribe",
+              "align",
+              "matte_depth"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Machine Id"
+          },
+          "media_id": {
+            "title": "Media Id",
+            "type": "string"
+          },
+          "output_media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The result. Null when Studio deleted it.",
+            "title": "Output Media Id"
+          },
+          "params": {
+            "additionalProperties": true,
+            "description": "The options, without `passages` and `windows`.",
+            "title": "Params",
+            "type": "object"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "running",
+              "completed",
+              "failed",
+              "cancelled"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "params",
+          "state",
+          "error",
+          "attempt",
+          "feature",
+          "frame",
+          "progress",
+          "created_at",
+          "media_id",
+          "filename",
+          "output_media_id",
+          "machine_id",
+          "assigned_machine_id"
+        ],
+        "title": "ComputeJobOut",
+        "type": "object"
+      },
       "ComputeRequest": {
         "additionalProperties": false,
-        "description": "Transcode a video, or render frames of a packed Blender file or a web animation.",
+        "description": "One operation on one file. Send the options of its own kind only.",
         "properties": {
+          "align": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlignOptions"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An `align` job needs it."
+          },
           "browser": {
             "anyOf": [
               {
@@ -2231,6 +2570,16 @@
               }
             ],
             "description": "The page of a `browser` job. Send it only there."
+          },
+          "demucs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemucsOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "end_frame": {
             "anyOf": [
@@ -2256,7 +2605,12 @@
             "enum": [
               "transcode",
               "blender",
-              "browser"
+              "browser",
+              "stems",
+              "demucs",
+              "transcribe",
+              "align",
+              "matte_depth"
             ],
             "title": "Kind",
             "type": "string"
@@ -2273,9 +2627,49 @@
             "description": "Run on this private worker only.",
             "title": "Machine Id"
           },
+          "matte_depth": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatteDepthOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "media_id": {
             "title": "Media Id",
             "type": "string"
+          },
+          "stems": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StemsOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transcode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TranscodeOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transcribe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TranscribeOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2283,6 +2677,48 @@
           "kind"
         ],
         "title": "ComputeRequest",
+        "type": "object"
+      },
+      "ComputeResponse": {
+        "additionalProperties": true,
+        "description": "The private workers, their direct jobs and the compute settings.",
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/ComputeJobOut"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "machines": {
+            "items": {
+              "$ref": "#/components/schemas/WorkerOut"
+            },
+            "title": "Machines",
+            "type": "array"
+          },
+          "offload_video_transcodes": {
+            "description": "Private workers make playback and social copies when one is free. Studio makes the others.",
+            "title": "Offload Video Transcodes",
+            "type": "boolean"
+          },
+          "preference": {
+            "enum": [
+              "own",
+              "hybrid",
+              "cloud"
+            ],
+            "title": "Preference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preference",
+          "offload_video_transcodes",
+          "machines",
+          "jobs"
+        ],
+        "title": "ComputeResponse",
         "type": "object"
       },
       "CostGroupOut": {
@@ -3193,6 +3629,25 @@
             ],
             "title": "Default Video Model"
           },
+          "default_video_resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "480p",
+                  "720p",
+                  "864p",
+                  "1080p",
+                  "2k",
+                  "4k"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Video Resolution"
+          },
           "kind": {
             "default": "music_video",
             "enum": [
@@ -3788,6 +4243,14 @@
       "CutProjectOut": {
         "description": "The project fields that a cut uses.",
         "properties": {
+          "default_h3_preset": {
+            "enum": [
+              "864p",
+              "2k"
+            ],
+            "title": "Default H3 Preset",
+            "type": "string"
+          },
           "default_video_model": {
             "anyOf": [
               {
@@ -3808,6 +4271,25 @@
               }
             ],
             "title": "Default Video Model"
+          },
+          "default_video_resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "480p",
+                  "720p",
+                  "864p",
+                  "1080p",
+                  "2k",
+                  "4k"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Video Resolution"
           },
           "id": {
             "title": "Id",
@@ -3837,7 +4319,9 @@
           "kind",
           "title",
           "metadata",
-          "default_video_model"
+          "default_video_model",
+          "default_video_resolution",
+          "default_h3_preset"
         ],
         "title": "CutProjectOut",
         "type": "object"
@@ -4086,6 +4570,25 @@
               }
             ],
             "title": "Video Model"
+          },
+          "video_resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "480p",
+                  "720p",
+                  "864p",
+                  "1080p",
+                  "2k",
+                  "4k"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Resolution"
           }
         },
         "required": [
@@ -4159,6 +4662,30 @@
           "media_id"
         ],
         "title": "CutTakeOut",
+        "type": "object"
+      },
+      "DailyWindow": {
+        "additionalProperties": false,
+        "description": "Allow new work between these UTC hours, including windows across midnight.",
+        "properties": {
+          "end": {
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "maximum": 23.0,
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "DailyWindow",
         "type": "object"
       },
       "DecisionEventOut": {
@@ -4510,6 +5037,23 @@
           "audio_clip_id"
         ],
         "title": "DeleteAudioClipResponse",
+        "type": "object"
+      },
+      "DemucsOptions": {
+        "additionalProperties": false,
+        "description": "`vocals` gives the vocals and the rest. `drums` gives the drums.",
+        "properties": {
+          "stems": {
+            "default": "vocals",
+            "enum": [
+              "vocals",
+              "drums"
+            ],
+            "title": "Stems",
+            "type": "string"
+          }
+        },
+        "title": "DemucsOptions",
         "type": "object"
       },
       "DerivedPhaseSpec": {
@@ -4932,8 +5476,32 @@
             "title": "Label",
             "type": "string"
           },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The resolution of the full version.",
+            "title": "Resolution"
+          },
+          "resolution_options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Resolution Options",
+            "type": "array"
+          },
           "summary": {
             "title": "Summary",
+            "type": "string"
+          },
+          "task_id": {
+            "description": "Set the resolution of the full version here.",
+            "title": "Task Id",
             "type": "string"
           }
         },
@@ -4941,7 +5509,8 @@
           "kind",
           "label",
           "summary",
-          "full_label"
+          "full_label",
+          "task_id"
         ],
         "title": "DraftTakeOut",
         "type": "object"
@@ -5401,6 +5970,11 @@
             "title": "Id",
             "type": "string"
           },
+          "label": {
+            "description": "The size of the full version.",
+            "title": "Label",
+            "type": "string"
+          },
           "revision_id": {
             "anyOf": [
               {
@@ -5431,7 +6005,8 @@
         "required": [
           "id",
           "state",
-          "revision_id"
+          "revision_id",
+          "label"
         ],
         "title": "FullVersionOut",
         "type": "object"
@@ -7239,6 +7814,26 @@
             "title": "Required Tags",
             "type": "array"
           },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The resolution of the full version. Null when the model has a single quality.",
+            "title": "Resolution"
+          },
+          "resolution_options": {
+            "description": "The resolutions that `set_gpu_resolution` accepts for this task.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Resolution Options",
+            "type": "array"
+          },
           "revision_id": {
             "anyOf": [
               {
@@ -7911,7 +8506,7 @@
             "type": "string"
           },
           "height": {
-            "maximum": 2048.0,
+            "maximum": 4096.0,
             "minimum": 512.0,
             "multipleOf": 16.0,
             "title": "Height",
@@ -7936,7 +8531,7 @@
             "type": "integer"
           },
           "width": {
-            "maximum": 2048.0,
+            "maximum": 4096.0,
             "minimum": 512.0,
             "multipleOf": 16.0,
             "title": "Width",
@@ -8611,6 +9206,93 @@
           "status"
         ],
         "title": "MadeWithOut",
+        "type": "object"
+      },
+      "MatteDepthOptions": {
+        "additionalProperties": false,
+        "description": "Subject matte and depth map of each frame.",
+        "properties": {
+          "feather": {
+            "default": 0,
+            "maximum": 32.0,
+            "minimum": 0.0,
+            "title": "Feather",
+            "type": "number"
+          },
+          "frames": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frames"
+          },
+          "grow": {
+            "default": 0,
+            "maximum": 32.0,
+            "minimum": -32.0,
+            "title": "Grow",
+            "type": "integer"
+          },
+          "min_part": {
+            "default": 0.05,
+            "exclusiveMaximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Part",
+            "type": "number"
+          },
+          "only": {
+            "anyOf": [
+              {
+                "enum": [
+                  "matte",
+                  "depth"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Only"
+          },
+          "sheet": {
+            "default": 8,
+            "description": "Frames on the contact sheet.",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "smooth": {
+            "default": 2,
+            "maximum": 30.0,
+            "minimum": 0.0,
+            "title": "Smooth",
+            "type": "integer"
+          },
+          "start": {
+            "default": 0,
+            "description": "Seconds into the video.",
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "number"
+          },
+          "stride": {
+            "default": 1,
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Stride",
+            "type": "integer"
+          }
+        },
+        "title": "MatteDepthOptions",
         "type": "object"
       },
       "MeResponse": {
@@ -10150,6 +10832,10 @@
                   "studio-playback",
                   "studio-social",
                   "stems",
+                  "demucs",
+                  "transcribe",
+                  "align",
+                  "matte_depth",
                   "script-browser",
                   "script-blender",
                   "script-cuda",
@@ -10274,6 +10960,21 @@
               }
             ],
             "title": "Last Seen At"
+          },
+          "local_pause": {
+            "anyOf": [
+              {
+                "enum": [
+                  "battery",
+                  "manual"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Pause"
           },
           "machine_id": {
             "anyOf": [
@@ -11347,6 +12048,25 @@
               }
             ],
             "title": "Default Video Model"
+          },
+          "default_video_resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "480p",
+                  "720p",
+                  "864p",
+                  "1080p",
+                  "2k",
+                  "4k"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Video Resolution"
           },
           "display_title": {
             "title": "Display Title",
@@ -16853,14 +17573,19 @@
       },
       "SetGpuResolutionRequest": {
         "additionalProperties": false,
-        "description": "Set one resolution for all selected H3 shots in one transaction.",
+        "description": "Set one resolution for all selected shots in one transaction.",
         "properties": {
-          "preset": {
+          "resolution": {
+            "description": "One of the `resolution_options` of each task.",
             "enum": [
+              "480p",
+              "720p",
               "864p",
-              "2k"
+              "1080p",
+              "2k",
+              "4k"
             ],
-            "title": "Preset",
+            "title": "Resolution",
             "type": "string"
           },
           "task_ids": {
@@ -16875,7 +17600,7 @@
         },
         "required": [
           "task_ids",
-          "preset"
+          "resolution"
         ],
         "title": "SetGpuResolutionRequest",
         "type": "object"
@@ -16989,6 +17714,25 @@
               }
             ],
             "title": "Video Model"
+          },
+          "video_resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "480p",
+                  "720p",
+                  "864p",
+                  "1080p",
+                  "2k",
+                  "4k"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Resolution"
           }
         },
         "required": [
@@ -17789,6 +18533,22 @@
           "name"
         ],
         "title": "StateSpec",
+        "type": "object"
+      },
+      "StemsOptions": {
+        "additionalProperties": false,
+        "description": "Lead and backing voices of a vocal stem.",
+        "properties": {
+          "overlap": {
+            "default": 4,
+            "description": "More is slower and smoother.",
+            "maximum": 8.0,
+            "minimum": 1.0,
+            "title": "Overlap",
+            "type": "integer"
+          }
+        },
+        "title": "StemsOptions",
         "type": "object"
       },
       "StopApprovalRequest": {
@@ -19056,6 +19816,111 @@
         "title": "TitlesPatch",
         "type": "object"
       },
+      "TranscodeOptions": {
+        "additionalProperties": false,
+        "description": "How a video is encoded. Without a profile, a high-quality H.264 copy.",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "enum": [
+                  "studio-playback",
+                  "studio-social"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`studio-playback`: 4 Mb/s with seek points. `studio-social`: at most 1080p and `rate`.",
+            "title": "Profile"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "maximum": 12000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Highest video bits per second. Only for `studio-social`, which needs it.",
+            "title": "Rate"
+          },
+          "reel": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Portrait. Only for `studio-social`, which needs it.",
+            "title": "Reel"
+          }
+        },
+        "title": "TranscodeOptions",
+        "type": "object"
+      },
+      "TranscribeOptions": {
+        "additionalProperties": false,
+        "description": "Speech to text with word times.",
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Such as `en`. Null detects it.",
+            "title": "Language"
+          },
+          "model": {
+            "default": "large-v3-turbo",
+            "enum": [
+              "large-v3-turbo",
+              "small"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "windows": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "maximum": 86400.0,
+                    "minimum": 0.0,
+                    "type": "number"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "type": "array"
+                },
+                "maxItems": 1000,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The parts to transcribe, `[start, end]` in seconds.",
+            "title": "Windows"
+          }
+        },
+        "title": "TranscribeOptions",
+        "type": "object"
+      },
       "TransitionConflictOut": {
         "description": "A state conflict. The detail is safe to show to the caller.",
         "properties": {
@@ -20017,6 +20882,26 @@
             "description": "Set the project video model. Send null for automatic selection.",
             "title": "Default Video Model"
           },
+          "default_video_resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "480p",
+                  "720p",
+                  "864p",
+                  "1080p",
+                  "2k",
+                  "4k"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set the resolution of new shots of the hosted project model. Send null for the default of the model. MiniMax H3 uses `default_h3_preset`.",
+            "title": "Default Video Resolution"
+          },
           "kind": {
             "anyOf": [
               {
@@ -20535,6 +21420,26 @@
             ],
             "description": "Override the project video model. Send null to inherit it.",
             "title": "Video Model"
+          },
+          "video_resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "480p",
+                  "720p",
+                  "864p",
+                  "1080p",
+                  "2k",
+                  "4k"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set the resolution of new takes, one that the effective model offers. Send null to inherit the project.",
+            "title": "Video Resolution"
           }
         },
         "title": "UpdateShotRequest",
@@ -20935,6 +21840,26 @@
             ],
             "description": "Override the project video model. Send null to inherit it.",
             "title": "Video Model"
+          },
+          "video_resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "480p",
+                  "720p",
+                  "864p",
+                  "1080p",
+                  "2k",
+                  "4k"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set the resolution of new takes, one that the effective model offers. Send null to inherit the project.",
+            "title": "Video Resolution"
           }
         },
         "required": [
@@ -21840,6 +22765,342 @@
           "reason"
         ],
         "title": "WithdrawRevisionRequest",
+        "type": "object"
+      },
+      "WorkerOptionOut": {
+        "additionalProperties": true,
+        "description": "One item of the worker catalog, and whether this worker can run it.",
+        "properties": {
+          "accelerators": {
+            "description": "What can run the models. Empty for an item without models.",
+            "items": {
+              "enum": [
+                "cuda",
+                "rocm",
+                "xpu",
+                "mps",
+                "cpu"
+              ],
+              "type": "string"
+            },
+            "title": "Accelerators",
+            "type": "array"
+          },
+          "download_mib": {
+            "title": "Download Mib",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "family": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "installed": {
+            "description": "It needs no download.",
+            "title": "Installed",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "render",
+              "browser",
+              "transcode",
+              "video",
+              "image",
+              "audio",
+              "analysis"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The license of the models.",
+            "title": "License"
+          },
+          "license_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why this worker cannot run the item.",
+            "title": "Reason"
+          },
+          "restrictions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The limits of the license, if it has some.",
+            "title": "Restrictions"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant"
+          },
+          "vram_mib": {
+            "description": "The least memory of one GPU.",
+            "title": "Vram Mib",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "family",
+          "name",
+          "variant",
+          "download_mib",
+          "vram_mib",
+          "accelerators",
+          "license",
+          "license_url",
+          "restrictions",
+          "installed",
+          "enabled",
+          "reason"
+        ],
+        "title": "WorkerOptionOut",
+        "type": "object"
+      },
+      "WorkerOut": {
+        "additionalProperties": true,
+        "description": "A paired machine.",
+        "properties": {
+          "active_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ActiveWorkOut"
+            },
+            "title": "Active Tasks",
+            "type": "array"
+          },
+          "assigned_tasks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assigned Tasks",
+            "type": "array"
+          },
+          "auto_pickup": {
+            "title": "Auto Pickup",
+            "type": "boolean"
+          },
+          "availability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DailyWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "busy": {
+            "title": "Busy",
+            "type": "boolean"
+          },
+          "compatible_tasks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Compatible Tasks",
+            "type": "array"
+          },
+          "completed": {
+            "title": "Completed",
+            "type": "integer"
+          },
+          "cpu_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Percent"
+          },
+          "enabled": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Enabled",
+            "type": "array"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "hardware": {
+            "additionalProperties": true,
+            "title": "Hardware",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "idle_only": {
+            "title": "Idle Only",
+            "type": "boolean"
+          },
+          "incompatible_tasks": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Incompatible Tasks",
+            "type": "object"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "local_pause": {
+            "anyOf": [
+              {
+                "enum": [
+                  "battery",
+                  "manual"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Local Pause"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/WorkerOptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "paused": {
+            "title": "Paused",
+            "type": "boolean"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The work that fails on this worker.",
+            "title": "Problem"
+          },
+          "ram_mib": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ram Mib"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "paused",
+          "local_pause",
+          "online",
+          "busy",
+          "hardware",
+          "enabled",
+          "options",
+          "auto_pickup",
+          "idle_only",
+          "availability",
+          "features",
+          "last_seen_at",
+          "cpu_percent",
+          "ram_mib",
+          "completed",
+          "problem",
+          "compatible_tasks",
+          "incompatible_tasks",
+          "assigned_tasks",
+          "active_tasks"
+        ],
+        "title": "WorkerOut",
         "type": "object"
       },
       "WorkspaceSummaryOut": {
@@ -23752,7 +25013,7 @@
     },
     "/api/v1/compute": {
       "get": {
-        "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute preference and the last 100 direct jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
+        "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute settings and the last 100 direct jobs with their options, state, `error` and output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
         "operationId": "read_compute_api_v1_compute_get",
         "parameters": [
           {
@@ -23775,9 +25036,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Read Compute Api V1 Compute Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ComputeResponse"
                 }
               }
             },
@@ -23800,14 +25059,14 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute preference and the last 100 direct jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
+          "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute settings and the last 100 direct jobs with their options, state, `error` and output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
           "name": "read_compute"
         }
       }
     },
     "/api/v1/compute/jobs": {
       "post": {
-        "description": "Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation on paired machines, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
+        "description": "Run one operation on a trusted file on the paired machines. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
         "operationId": "queue_compute_job_api_v1_compute_jobs_post",
         "requestBody": {
           "content": {
@@ -23849,7 +25108,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation on paired machines, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
+          "description": "Run one operation on a trusted file on the paired machines. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
           "name": "queue_compute_job",
           "open_world": true
         }
@@ -25507,7 +26766,7 @@
     },
     "/api/v1/gpu/queue/resolution": {
       "post": {
-        "description": "Set 864p or 2k for queued or paused MiniMax H3 shots. Return incompatible GPU pins to Waiting. The reviewed package stays unchanged.",
+        "description": "Set the resolution of queued or paused shots, or the full version of a draft that waits for its review. Read resolution_options of each task. Return incompatible pins and hosted shots with a higher price to Waiting. The reviewed package stays unchanged.",
         "operationId": "set_gpu_resolution_api_v1_gpu_queue_resolution_post",
         "requestBody": {
           "content": {
@@ -25547,7 +26806,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Set 864p or 2k for queued or paused MiniMax H3 shots. Return incompatible GPU pins to Waiting. The reviewed package stays unchanged.",
+          "description": "Set the resolution of queued or paused shots, or the full version of a draft that waits for its review. Read resolution_options of each task. Return incompatible pins and hosted shots with a higher price to Waiting. The reviewed package stays unchanged.",
           "name": "set_gpu_resolution"
         }
       }

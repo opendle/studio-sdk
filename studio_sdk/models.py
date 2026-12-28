@@ -34,6 +34,41 @@ class _Request(BaseModel):
     )
 
 
+class ActiveWorkOut(_Model):
+    """A generation, or one frame range of a render."""
+
+    end: int | None
+    frame: int | None
+    id: str
+    progress: float
+    project_id: str | None
+    shot_code: str
+    shot_id: str | None
+    slot: int
+    variant: str
+
+
+class AlignOptions(_Request):
+    """Times of known words. The media is one recording, or an uncompressed tar of several."""
+
+    passages: Annotated[list[AlignPassage], Field(min_length=1, max_length=10000)]
+    sources: Annotated[
+        dict[str, Annotated[str, Field(max_length=255)]], Field(max_length=64)
+    ]
+
+
+class AlignPassage(_Request):
+    """Known words between two times of a recording."""
+
+    begin: Annotated[float, Field(ge=0, le=86400)]
+    end: Annotated[float, Field(ge=0, le=86400)]
+    pieces: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=1000)]],
+        Field(min_length=1, max_length=10000),
+    ]
+    source: Annotated[str, Field(max_length=255)]
+
+
 class ArtistAccountsRequest(_Request):
     """Set the account handles of an artist, by network.
 
@@ -450,15 +485,71 @@ class ClockMove(_Request):
     to_start: Annotated[float, Field(ge=0)]
 
 
-class ComputeRequest(_Request):
-    """Transcode a video, or render frames of a packed Blender file or a web animation."""
+class ComputeJobOut(_Model):
+    """One direct job. A render has one job for each frame."""
 
+    assigned_machine_id: str | None
+    attempt: int
+    created_at: datetime
+    error: (
+        Literal["transfer", "execution", "timeout", "interrupted", "invalid_input"]
+        | None
+    )
+    feature: str | None
+    filename: str | None
+    frame: int
+    id: str
+    kind: Literal[
+        "transcode",
+        "blender",
+        "browser",
+        "stems",
+        "demucs",
+        "transcribe",
+        "align",
+        "matte_depth",
+    ]
+    machine_id: str | None
+    media_id: str
+    output_media_id: str | None
+    params: dict[str, Any]
+    progress: float | None
+    state: Literal["queued", "running", "completed", "failed", "cancelled"]
+
+
+class ComputeRequest(_Request):
+    """One operation on one file. Send the options of its own kind only."""
+
+    align: AlignOptions | None = None
     browser: BrowserView | None = None
+    demucs: DemucsOptions | None = None
     end_frame: Annotated[int, Field(ge=0, le=1048574)] | None = None
     frame: Annotated[int, Field(ge=0, le=1048574)] = 1
-    kind: Literal["transcode", "blender", "browser"]
+    kind: Literal[
+        "transcode",
+        "blender",
+        "browser",
+        "stems",
+        "demucs",
+        "transcribe",
+        "align",
+        "matte_depth",
+    ]
     machine_id: str | None = None
+    matte_depth: MatteDepthOptions | None = None
     media_id: str
+    stems: StemsOptions | None = None
+    transcode: TranscodeOptions | None = None
+    transcribe: TranscribeOptions | None = None
+
+
+class ComputeResponse(_Model):
+    """The private workers, their direct jobs and the compute settings."""
+
+    jobs: list[ComputeJobOut]
+    machines: list[WorkerOut]
+    offload_video_transcodes: bool
+    preference: Literal["own", "hybrid", "cloud"]
 
 
 class CostGroupOut(_Model):
@@ -627,6 +718,9 @@ class CreateProjectRequest(_Request):
         ]
         | None
     ) = None
+    default_video_resolution: (
+        Literal["480p", "720p", "864p", "1080p", "2k", "4k"] | None
+    ) = None
     kind: Literal["music_video", "short_film", "movie", "custom"] = "music_video"
     language: Annotated[str, Field(max_length=16)] = "en"
     metadata: dict[str, Any] = Field(default_factory=dict)
@@ -734,6 +828,7 @@ class CutEditOut(_Model):
 class CutProjectOut(_Model):
     """The project fields that a cut uses."""
 
+    default_h3_preset: Literal["864p", "2k"]
     default_video_model: (
         Literal[
             "minimax-h3",
@@ -746,6 +841,9 @@ class CutProjectOut(_Model):
             "happy_wan_prime",
         ]
         | None
+    )
+    default_video_resolution: (
+        Literal["480p", "720p", "864p", "1080p", "2k", "4k"] | None
     )
     id: str
     kind: str
@@ -806,6 +904,7 @@ class CutShotOut(_Model):
         ]
         | None
     ) = None
+    video_resolution: Literal["480p", "720p", "864p", "1080p", "2k", "4k"] | None = None
 
 
 class CutTakeOut(_Model):
@@ -818,6 +917,13 @@ class CutTakeOut(_Model):
     selected: bool
     status: Literal["draft", "review", "approved", "rejected"]
     version_number: int
+
+
+class DailyWindow(_Model):
+    """Allow new work between these UTC hours, including windows across midnight."""
+
+    end: int
+    start: int
 
 
 class DecisionEventOut(_Model):
@@ -875,6 +981,12 @@ class DeleteAudioClipResponse(_Model):
 
     audio_clip_id: str
     deleted: bool
+
+
+class DemucsOptions(_Request):
+    """`vocals` gives the vocals and the rest. `drums` gives the drums."""
+
+    stems: Literal["vocals", "drums"] = "vocals"
 
 
 class DerivedPhaseSpec(_Model):
@@ -949,7 +1061,10 @@ class DraftTakeOut(_Model):
     full_task: FullVersionOut | None = None
     kind: Literal["native", "similar"]
     label: str
+    resolution: str | None = None
+    resolution_options: list[str] | None = None
     summary: str
+    task_id: str
 
 
 class EnqueueGpuTaskRequest(_Request):
@@ -1036,6 +1151,7 @@ class FullVersionOut(_Model):
     """The task that makes the full version of a draft."""
 
     id: str
+    label: str
     revision_id: str | None
     state: Literal[
         "queued",
@@ -1354,6 +1470,8 @@ class GpuTaskOut(_Model):
     release_requested_at: datetime | None = None
     requeued_as_task_id: str | None = None
     required_tags: list[str] | None = None
+    resolution: str | None = None
+    resolution_options: list[str] | None = None
     revision_id: str | None
     run_id: str | None
     shot_code: str
@@ -1460,12 +1578,12 @@ class ImageSettings(_Request):
     asset_id: Annotated[str, Field(max_length=64)] | None = None
     asset_item_id: Annotated[str, Field(max_length=64)] | None = None
     destination: Literal["start_frame", "keyframe", "asset"] = "start_frame"
-    height: Annotated[int, Field(ge=512, le=2048)]
+    height: Annotated[int, Field(ge=512, le=4096)]
     references: Annotated[
         list[Annotated[str, Field(min_length=1, max_length=240)]], Field(max_length=9)
     ] = Field(default_factory=list)
     seed: Annotated[int, Field(ge=0, le=9007199254740991)]
-    width: Annotated[int, Field(ge=512, le=2048)]
+    width: Annotated[int, Field(ge=512, le=4096)]
 
 
 class InitUploadRequest(_Request):
@@ -1593,6 +1711,20 @@ class MadeWithOut(_Model):
     stage: str
     status: Literal["draft", "review", "approved", "rejected"]
     version_number: int
+
+
+class MatteDepthOptions(_Request):
+    """Subject matte and depth map of each frame."""
+
+    feather: Annotated[float, Field(ge=0, le=32)] = 0
+    frames: Annotated[int, Field(ge=1, le=10000)] | None = None
+    grow: Annotated[int, Field(ge=-32, le=32)] = 0
+    min_part: Annotated[float, Field(ge=0, lt=1)] = 0.05
+    only: Literal["matte", "depth"] | None = None
+    sheet: Annotated[int, Field(ge=1, le=24)] = 8
+    smooth: Annotated[int, Field(ge=0, le=30)] = 2
+    start: Annotated[float, Field(ge=0, le=86400)] = 0
+    stride: Annotated[int, Field(ge=1, le=30)] = 1
 
 
 class MeResponse(_Model):
@@ -1916,6 +2048,10 @@ class PrivateJobOut(_Model):
         "studio-playback",
         "studio-social",
         "stems",
+        "demucs",
+        "transcribe",
+        "align",
+        "matte_depth",
         "script-browser",
         "script-blender",
         "script-cuda",
@@ -1942,6 +2078,7 @@ class PrivateMachineOut(_Model):
     drained: bool
     id: str
     last_seen_at: datetime | None
+    local_pause: Literal["battery", "manual"] | None = None
     machine_id: str | None = None
     online: bool
 
@@ -2130,6 +2267,9 @@ class ProjectSummaryOut(_Model):
             "happy_wan_prime",
         ]
         | None
+    ) = None
+    default_video_resolution: (
+        Literal["480p", "720p", "864p", "1080p", "2k", "4k"] | None
     ) = None
     display_title: str
     effective_phase: (
@@ -3171,9 +3311,9 @@ class SetGpuDraftRequest(_Request):
 
 
 class SetGpuResolutionRequest(_Request):
-    """Set one resolution for all selected H3 shots in one transaction."""
+    """Set one resolution for all selected shots in one transaction."""
 
-    preset: Literal["864p", "2k"]
+    resolution: Literal["480p", "720p", "864p", "1080p", "2k", "4k"]
     task_ids: Annotated[list[str], Field(min_length=1, max_length=200)]
 
 
@@ -3212,6 +3352,7 @@ class ShotOut(_Model):
         ]
         | None
     ) = None
+    video_resolution: Literal["480p", "720p", "864p", "1080p", "2k", "4k"] | None = None
 
 
 class ShotResponse(_Model):
@@ -3394,6 +3535,12 @@ class StateSpec(_Model):
 
     name: str
     terminal: bool = False
+
+
+class StemsOptions(_Request):
+    """Lead and backing voices of a vocal stem."""
+
+    overlap: Annotated[int, Field(ge=1, le=8)] = 4
 
 
 class StopApprovalRequest(_Request):
@@ -3690,6 +3837,33 @@ class TitlesPatch(_Request):
     reels: Annotated[list[ReelTitle], Field(max_length=60)] | None = None
 
 
+class TranscodeOptions(_Request):
+    """How a video is encoded. Without a profile, a high-quality H.264 copy."""
+
+    profile: Literal["studio-playback", "studio-social"] | None = None
+    rate: Annotated[int, Field(ge=1, le=12000000)] | None = None
+    reel: bool | None = None
+
+
+class TranscribeOptions(_Request):
+    """Speech to text with word times."""
+
+    language: Annotated[str, Field(min_length=1, max_length=16)] | None = None
+    model: Literal["large-v3-turbo", "small"] = "large-v3-turbo"
+    windows: (
+        Annotated[
+            list[
+                Annotated[
+                    list[Annotated[float, Field(ge=0, le=86400)]],
+                    Field(min_length=2, max_length=2),
+                ]
+            ],
+            Field(min_length=1, max_length=1000),
+        ]
+        | None
+    ) = None
+
+
 class TransitionConflictOut(_Model):
     """A state conflict. The detail is safe to show to the caller."""
 
@@ -3871,6 +4045,9 @@ class UpdateProjectRequest(_Request):
         ]
         | None
     ) = None
+    default_video_resolution: (
+        Literal["480p", "720p", "864p", "1080p", "2k", "4k"] | None
+    ) = None
     kind: Literal["music_video", "short_film", "movie", "custom"] | None = None
     language: Annotated[str, Field(max_length=16)] | None = None
     metadata: dict[str, Any] | None = None
@@ -3938,6 +4115,7 @@ class UpdateShotRequest(_Request):
         ]
         | None
     ) = None
+    video_resolution: Literal["480p", "720p", "864p", "1080p", "2k", "4k"] | None = None
 
 
 class UpdateSlotRequest(_Request):
@@ -4020,6 +4198,7 @@ class UpsertShotRequest(_Request):
         ]
         | None
     ) = None
+    video_resolution: Literal["480p", "720p", "864p", "1080p", "2k", "4k"] | None = None
 
 
 class ValidationItemOut(_Model):
@@ -4140,6 +4319,54 @@ class WithdrawRevisionRequest(_Request):
     reason: Annotated[str, Field(min_length=1, max_length=2000)]
 
 
+class WorkerOptionOut(_Model):
+    """One item of the worker catalog, and whether this worker can run it."""
+
+    accelerators: list[Literal["cuda", "rocm", "xpu", "mps", "cpu"]]
+    download_mib: int
+    enabled: bool
+    family: str | None
+    id: str
+    installed: bool
+    kind: Literal[
+        "render", "browser", "transcode", "video", "image", "audio", "analysis"
+    ]
+    license: str | None
+    license_url: str | None
+    name: str
+    reason: str | None
+    restrictions: str | None
+    variant: str | None
+    vram_mib: int
+
+
+class WorkerOut(_Model):
+    """A paired machine."""
+
+    active_tasks: list[ActiveWorkOut]
+    assigned_tasks: list[str]
+    auto_pickup: bool
+    availability: DailyWindow | None
+    busy: bool
+    compatible_tasks: list[str]
+    completed: int
+    cpu_percent: float | None
+    enabled: list[str]
+    features: list[str]
+    hardware: dict[str, Any]
+    id: str
+    idle_only: bool
+    incompatible_tasks: dict[str, str]
+    last_seen_at: datetime | None
+    local_pause: Literal["battery", "manual"] | None
+    name: str
+    online: bool
+    options: list[WorkerOptionOut]
+    paused: bool
+    problem: str | None
+    ram_mib: int | None
+
+
 class WorkspaceSummaryOut(_Model):
     """A workspace of the user, with the member role and the settings."""
 
@@ -4166,6 +4393,9 @@ class WorkspaceSummaryOut(_Model):
 
 
 __all__ = [
+    "ActiveWorkOut",
+    "AlignOptions",
+    "AlignPassage",
     "ArtistAccountsRequest",
     "AssemblyCamera",
     "AssemblyComponent",
@@ -4201,7 +4431,9 @@ __all__ = [
     "ChecklistMainOut",
     "ChecklistStepOut",
     "ClockMove",
+    "ComputeJobOut",
     "ComputeRequest",
+    "ComputeResponse",
     "CostGroupOut",
     "CostIn",
     "CostSummaryResponse",
@@ -4222,9 +4454,11 @@ __all__ = [
     "CutResponse",
     "CutShotOut",
     "CutTakeOut",
+    "DailyWindow",
     "DecisionEventOut",
     "DecisionFeedResponse",
     "DeleteAudioClipResponse",
+    "DemucsOptions",
     "DerivedPhaseSpec",
     "DistributionOut",
     "DistributionRequest",
@@ -4268,6 +4502,7 @@ __all__ = [
     "MachineCatalog",
     "MachineCatalogEntry",
     "MadeWithOut",
+    "MatteDepthOptions",
     "MeResponse",
     "MeUserOut",
     "MediaFrameOut",
@@ -4406,6 +4641,7 @@ __all__ = [
     "SongDraftTake",
     "SourceCredit",
     "StateSpec",
+    "StemsOptions",
     "StopApprovalRequest",
     "StopRunRequest",
     "StoreLink",
@@ -4433,6 +4669,8 @@ __all__ = [
     "TimingWord",
     "TimingWordOut",
     "TitlesPatch",
+    "TranscodeOptions",
+    "TranscribeOptions",
     "TransitionConflictOut",
     "TransitionErrorOut",
     "TransitionSpec",
@@ -4458,5 +4696,7 @@ __all__ = [
     "VocalStemResponse",
     "WithdrawResponse",
     "WithdrawRevisionRequest",
+    "WorkerOptionOut",
+    "WorkerOut",
     "WorkspaceSummaryOut",
 ]
