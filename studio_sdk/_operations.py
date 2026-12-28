@@ -544,7 +544,7 @@ class Operations(BaseClient):
         )
 
     def read_compute(self, *, job_id: list[str] | None = None) -> dict[str, Any]:
-        """Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.
+        """Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute preference and the last 100 direct jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.
 
         `GET /api/v1/compute`
         """
@@ -553,7 +553,7 @@ class Operations(BaseClient):
     def queue_compute_job(
         self, body: ComputeRequest | Mapping[str, Any]
     ) -> dict[str, Any]:
-        """Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Blender always renders with Cycles, one PNG for each frame. No other workload runs here: no browser pages, Blender Python scripts or other code. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.
+        """Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation on paired machines, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds, and window.scenes.seek(seconds) can set the time. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.
 
         `POST /api/v1/compute/jobs`
         """
@@ -889,7 +889,8 @@ class Operations(BaseClient):
         *,
         state: list[str] | None = None,
         project_id: str | None = None,
-        backend: Literal["h3", "higgsfield", "veo", "blender", "image"] | None = None,
+        backend: Literal["h3", "higgsfield", "veo", "blender", "image", "browser"]
+        | None = None,
         needs_package: bool | None = None,
         limit: int | None = None,
     ) -> GpuTaskListResponse:
@@ -914,7 +915,7 @@ class Operations(BaseClient):
     def enqueue_gpu_task(
         self, body: EnqueueGpuTaskRequest | Mapping[str, Any]
     ) -> EnqueueResponse:
-        """Add a shot generation task (payload schema studio.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Studio refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Send an idempotency_key so a retry does not add a second task.
+        """Add a shot generation task (payload schema studio.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Studio refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Tasks without a rental: model chromium renders a web animation (backend browser, files bundle.zip), blender-cycles with render.mode private renders a scene, and backend image makes a picture for a shot or an asset. They run on the paired private workers and need no approval. Send an idempotency_key so a retry does not add a second task.
 
         `POST /api/v1/gpu/queue`
         """
@@ -977,7 +978,7 @@ class Operations(BaseClient):
     def update_gpu_task(
         self, task_id: str, body: UpdateGpuTaskRequest | Mapping[str, Any]
     ) -> GpuTaskResponse:
-        """Change the priority, set provider_override for a queued H3 task (null restores the package defaults), pause or resume a shot in the shared queue, cancel a task, return an unstarted claim to Waiting with its current release_lease_id, or drop the need for a new package with dismiss_rebuild=true.
+        """Change the priority, set provider_override for a queued H3 task (null restores the package defaults), pause or resume a shot in the shared queue or a render on private workers, cancel a task, return an unstarted claim to Waiting with its current release_lease_id, or drop the need for a new package with dismiss_rebuild=true.
 
         `PATCH /api/v1/gpu/queue/{task_id}`
         """
@@ -1092,6 +1093,7 @@ class Operations(BaseClient):
             "vocal_stem",
             "music_master",
             "model_proxy",
+            "frame_assembly",
         ]
         | None = None,
         state: Literal["queued", "running", "done", "failed", "cancelled"]

@@ -986,9 +986,11 @@
             "type": "integer"
           },
           "mode": {
+            "description": "`private` renders on the paired private workers and needs no approval. `cloud` rents GPUs, and `hybrid` uses both.",
             "enum": [
               "cloud",
-              "hybrid"
+              "hybrid",
+              "private"
             ],
             "title": "Mode",
             "type": "string"
@@ -1007,6 +1009,108 @@
           "fps"
         ],
         "title": "BlenderRender",
+        "type": "object"
+      },
+      "BrowserRender": {
+        "additionalProperties": false,
+        "description": "Inclusive frame range of a web animation. Frame N shows N / fps seconds.",
+        "properties": {
+          "end": {
+            "maximum": 1048574.0,
+            "minimum": 0.0,
+            "title": "End",
+            "type": "integer"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "ge": 1,
+            "le": 120,
+            "title": "Fps"
+          },
+          "height": {
+            "maximum": 4096.0,
+            "minimum": 16.0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "start": {
+            "maximum": 1048574.0,
+            "minimum": 0.0,
+            "title": "Start",
+            "type": "integer"
+          },
+          "transparent": {
+            "default": false,
+            "description": "Keep the alpha channel of the frames. A take shows black there.",
+            "title": "Transparent",
+            "type": "boolean"
+          },
+          "width": {
+            "maximum": 4096.0,
+            "minimum": 16.0,
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "fps",
+          "start",
+          "end"
+        ],
+        "title": "BrowserRender",
+        "type": "object"
+      },
+      "BrowserView": {
+        "additionalProperties": false,
+        "description": "How a private worker shows the page of a web animation.",
+        "properties": {
+          "fps": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "ge": 1,
+            "le": 120,
+            "title": "Fps"
+          },
+          "height": {
+            "maximum": 4096.0,
+            "minimum": 16.0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "transparent": {
+            "default": false,
+            "description": "Keep the alpha channel of the frames. A take shows black there.",
+            "title": "Transparent",
+            "type": "boolean"
+          },
+          "width": {
+            "maximum": 4096.0,
+            "minimum": 16.0,
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "fps"
+        ],
+        "title": "BrowserView",
         "type": "object"
       },
       "BulkAudioClipItem": {
@@ -2115,13 +2219,24 @@
       },
       "ComputeRequest": {
         "additionalProperties": false,
-        "description": "Transcode a video or render a frame from a trusted packed Blender file.",
+        "description": "Transcode a video, or render frames of a packed Blender file or a web animation.",
         "properties": {
+          "browser": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrowserView"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The page of a `browser` job. Send it only there."
+          },
           "end_frame": {
             "anyOf": [
               {
                 "maximum": 1048574.0,
-                "minimum": 1.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -2133,17 +2248,30 @@
           "frame": {
             "default": 1,
             "maximum": 1048574.0,
-            "minimum": 1.0,
+            "minimum": 0.0,
             "title": "Frame",
             "type": "integer"
           },
           "kind": {
             "enum": [
               "transcode",
-              "blender"
+              "blender",
+              "browser"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "machine_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Run on this private worker only.",
+            "title": "Machine Id"
           },
           "media_id": {
             "title": "Media Id",
@@ -5318,10 +5446,21 @@
               "higgsfield",
               "veo",
               "blender",
-              "image"
+              "image",
+              "browser"
             ],
             "title": "Backend",
             "type": "string"
+          },
+          "browser": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrowserRender"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "files": {
             "additionalProperties": {
@@ -5334,14 +5473,12 @@
           "h3": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/H3Section"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "H3"
+            ]
           },
           "higgsfield": {
             "anyOf": [
@@ -6601,6 +6738,18 @@
             ],
             "title": "Allowed Transitions"
           },
+          "asset_item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The asset image that this task made.",
+            "title": "Asset Item Id"
+          },
           "assigned_approval_id": {
             "anyOf": [
               {
@@ -6633,7 +6782,8 @@
               "higgsfield",
               "veo",
               "blender",
-              "image"
+              "image",
+              "browser"
             ],
             "title": "Backend",
             "type": "string"
@@ -6816,6 +6966,18 @@
               }
             ],
             "title": "Finished At"
+          },
+          "frames_done": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The finished frames of a render on private workers. Null for other tasks.",
+            "title": "Frames Done"
           },
           "h3_preset": {
             "anyOf": [
@@ -7167,6 +7329,12 @@
             "title": "Updated At",
             "type": "string"
           },
+          "worker_frames": {
+            "default": false,
+            "description": "Private workers render the frames of this task.",
+            "title": "Worker Frames",
+            "type": "boolean"
+          },
           "workspace_id": {
             "title": "Workspace Id",
             "type": "string"
@@ -7321,6 +7489,271 @@
         "title": "GrantApprovalRequest",
         "type": "object"
       },
+      "H3Clip": {
+        "additionalProperties": false,
+        "description": "A video that guides the take from one frame.",
+        "properties": {
+          "frame": {
+            "exclusiveMaximum": 362.0,
+            "minimum": 0.0,
+            "title": "Frame",
+            "type": "integer"
+          },
+          "video": {
+            "description": "A name in `files`.",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Video",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video",
+          "frame"
+        ],
+        "title": "H3Clip",
+        "type": "object"
+      },
+      "H3Keyframe": {
+        "additionalProperties": false,
+        "description": "A picture that the take reaches at one frame. It is also in `references`.",
+        "properties": {
+          "frame": {
+            "exclusiveMaximum": 362.0,
+            "minimum": 1.0,
+            "title": "Frame",
+            "type": "integer"
+          },
+          "image": {
+            "description": "A name in `files`.",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Image",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image",
+          "frame"
+        ],
+        "title": "H3Keyframe",
+        "type": "object"
+      },
+      "H3Section": {
+        "additionalProperties": false,
+        "description": "The inputs of one MiniMax H3 take. A hosted copy of a shot can have more.\n\nSend one soundtrack: `audio`, or `vocal_guide` with two voices in\n`ref_audios`, or `control_audio` with `control_kind`. Leave out unused fields.",
+        "properties": {
+          "audio": {
+            "anyOf": [
+              {
+                "description": "A name in `files`.",
+                "maxLength": 240,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The guide soundtrack.",
+            "title": "Audio"
+          },
+          "control_audio": {
+            "anyOf": [
+              {
+                "description": "A name in `files`.",
+                "maxLength": 240,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The soundtrack of a ControlNet take.",
+            "title": "Control Audio"
+          },
+          "control_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "depth",
+                  "canny"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ControlNet that follows the one `ref_videos` file.",
+            "title": "Control Kind"
+          },
+          "end_frame": {
+            "anyOf": [
+              {
+                "description": "A name in `files`.",
+                "maxLength": 240,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Frame"
+          },
+          "guide_clips": {
+            "description": "At most 3 on H3.",
+            "items": {
+              "$ref": "#/components/schemas/H3Clip"
+            },
+            "maxItems": 32,
+            "title": "Guide Clips",
+            "type": "array"
+          },
+          "keyframes": {
+            "description": "At most 8 on H3.",
+            "items": {
+              "$ref": "#/components/schemas/H3Keyframe"
+            },
+            "maxItems": 32,
+            "title": "Keyframes",
+            "type": "array"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "enum": [
+                  "576p-draft",
+                  "864p",
+                  "864p-40",
+                  "2k"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Without it, the project default applies.",
+            "title": "Preset"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "maxLength": 60000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "ref_audios": {
+            "items": {
+              "description": "A name in `files`.",
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Ref Audios",
+            "type": "array"
+          },
+          "ref_videos": {
+            "description": "At most 3 on H3.",
+            "items": {
+              "description": "A name in `files`.",
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Ref Videos",
+            "type": "array"
+          },
+          "references": {
+            "description": "`<Picture N>` of the prompt, in order. At most 9 on H3.",
+            "items": {
+              "description": "A name in `files`.",
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "References",
+            "type": "array"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "gt": 0,
+                "le": 600
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "4 to 362/24 on H3. The take has 17k + 5 frames at 24 fps.",
+            "title": "Seconds"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 1.8446744073709552e+19,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "start_frame": {
+            "anyOf": [
+              {
+                "description": "A name in `files`.",
+                "maxLength": 240,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Frame"
+          },
+          "vocal_guide": {
+            "anyOf": [
+              {
+                "description": "A name in `files`.",
+                "maxLength": 240,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The soundtrack of a take with two voices.",
+            "title": "Vocal Guide"
+          }
+        },
+        "title": "H3Section",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -7439,13 +7872,40 @@
       },
       "ImageSettings": {
         "additionalProperties": false,
-        "description": "Native Z-Image Turbo output and its destination in shot review.",
+        "description": "The output of an image model and its destination. It waits for a review.",
         "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "asset_item_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The asset image that this one replaces after its approval. It keeps the subgroup, label and view.",
+            "title": "Asset Item Id"
+          },
           "destination": {
             "default": "start_frame",
+            "description": "A picture for the shot, or a new image of the asset `asset_id`.",
             "enum": [
               "start_frame",
-              "keyframe"
+              "keyframe",
+              "asset"
             ],
             "title": "Destination",
             "type": "string"
@@ -7456,6 +7916,18 @@
             "multipleOf": 16.0,
             "title": "Height",
             "type": "integer"
+          },
+          "references": {
+            "description": "Pictures that the model edits or follows. Only models that accept images take them.",
+            "items": {
+              "description": "A name in `files`.",
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 9,
+            "title": "References",
+            "type": "array"
           },
           "seed": {
             "maximum": 9007199254740991.0,
@@ -9620,7 +10092,7 @@
             "anyOf": [
               {
                 "maximum": 1048574.0,
-                "minimum": 1.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -9646,7 +10118,7 @@
             "anyOf": [
               {
                 "maximum": 1048574.0,
-                "minimum": 1.0,
+                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -9673,6 +10145,7 @@
               {
                 "enum": [
                   "blender",
+                  "browser",
                   "transcode",
                   "studio-playback",
                   "studio-social",
@@ -19386,7 +19859,7 @@
       },
       "UpdateGpuTaskRequest": {
         "additionalProperties": false,
-        "description": "Change, pause, resume, cancel or return a task, or dismiss its rebuild.\n\nSend state `paused` or `queued` by itself to pause or resume a shot in\nthe shared queue. The task keeps its place in the queue.\nA cancel of a queued or paused task ends it at once. A cancel of a claimed\nor running task sets `cancel_requested`. The executor stops the task\nafter it reads this state on its next heartbeat.",
+        "description": "Change, pause, resume, cancel or return a task, or dismiss its rebuild.\n\nSend state `paused` or `queued` by itself to pause or resume a shot in\nthe shared queue, or a render on private workers. The task keeps its place\nin the queue. A paused render finishes the frame ranges that already run.\nA cancel of a queued or paused task ends it at once. A cancel of a claimed\nor running task sets `cancel_requested`. The executor stops the task\nafter it reads this state on its next heartbeat.",
         "properties": {
           "dismiss_rebuild": {
             "anyOf": [
@@ -23279,7 +23752,7 @@
     },
     "/api/v1/compute": {
       "get": {
-        "description": "Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
+        "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute preference and the last 100 direct jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
         "operationId": "read_compute_api_v1_compute_get",
         "parameters": [
           {
@@ -23327,14 +23800,14 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
+          "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute preference and the last 100 direct jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
           "name": "read_compute"
         }
       }
     },
     "/api/v1/compute/jobs": {
       "post": {
-        "description": "Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Blender always renders with Cycles, one PNG for each frame. No other workload runs here: no browser pages, Blender Python scripts or other code. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
+        "description": "Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation on paired machines, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds, and window.scenes.seek(seconds) can set the time. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
         "operationId": "queue_compute_job_api_v1_compute_jobs_post",
         "requestBody": {
           "content": {
@@ -23376,7 +23849,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) from a packed .blend on paired machines. Blender always renders with Cycles, one PNG for each frame. No other workload runs here: no browser pages, Blender Python scripts or other code. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
+          "description": "Transcode a trusted video to an H.264 MP4, or render up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation on paired machines, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds, and window.scenes.seek(seconds) can set the time. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
           "name": "queue_compute_job",
           "open_world": true
         }
@@ -24823,7 +25296,8 @@
                     "higgsfield",
                     "veo",
                     "blender",
-                    "image"
+                    "image",
+                    "browser"
                   ],
                   "type": "string"
                 },
@@ -24892,7 +25366,7 @@
         }
       },
       "post": {
-        "description": "Add a shot generation task (payload schema studio.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Studio refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Send an idempotency_key so a retry does not add a second task.",
+        "description": "Add a shot generation task (payload schema studio.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Studio refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Tasks without a rental: model chromium renders a web animation (backend browser, files bundle.zip), blender-cycles with render.mode private renders a scene, and backend image makes a picture for a shot or an asset. They run on the paired private workers and need no approval. Send an idempotency_key so a retry does not add a second task.",
         "operationId": "enqueue_gpu_task_api_v1_gpu_queue_post",
         "requestBody": {
           "content": {
@@ -24932,7 +25406,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Add a shot generation task (payload schema studio.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Studio refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Send an idempotency_key so a retry does not add a second task.",
+          "description": "Add a shot generation task (payload schema studio.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Studio refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Tasks without a rental: model chromium renders a web animation (backend browser, files bundle.zip), blender-cycles with render.mode private renders a scene, and backend image makes a picture for a shot or an asset. They run on the paired private workers and need no approval. Send an idempotency_key so a retry does not add a second task.",
           "name": "enqueue_gpu_task"
         }
       }
@@ -25126,7 +25600,7 @@
         }
       },
       "patch": {
-        "description": "Change the priority, set provider_override for a queued H3 task (null restores the package defaults), pause or resume a shot in the shared queue, cancel a task, return an unstarted claim to Waiting with its current release_lease_id, or drop the need for a new package with dismiss_rebuild=true.",
+        "description": "Change the priority, set provider_override for a queued H3 task (null restores the package defaults), pause or resume a shot in the shared queue or a render on private workers, cancel a task, return an unstarted claim to Waiting with its current release_lease_id, or drop the need for a new package with dismiss_rebuild=true.",
         "operationId": "update_gpu_task_api_v1_gpu_queue__task_id__patch",
         "parameters": [
           {
@@ -25187,7 +25661,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Change the priority, set provider_override for a queued H3 task (null restores the package defaults), pause or resume a shot in the shared queue, cancel a task, return an unstarted claim to Waiting with its current release_lease_id, or drop the need for a new package with dismiss_rebuild=true.",
+          "description": "Change the priority, set provider_override for a queued H3 task (null restores the package defaults), pause or resume a shot in the shared queue or a render on private workers, cancel a task, return an unstarted claim to Waiting with its current release_lease_id, or drop the need for a new package with dismiss_rebuild=true.",
           "name": "update_gpu_task"
         }
       }
@@ -25613,7 +26087,8 @@
                     "audio_preview",
                     "vocal_stem",
                     "music_master",
-                    "model_proxy"
+                    "model_proxy",
+                    "frame_assembly"
                   ],
                   "type": "string"
                 },

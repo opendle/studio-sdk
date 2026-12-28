@@ -230,8 +230,28 @@ class BlenderRender(_Request):
 
     end: Annotated[int, Field(ge=1, le=1048574)]
     fps: Annotated[int, Field(ge=1, le=120)]
-    mode: Literal["cloud", "hybrid"]
+    mode: Literal["cloud", "hybrid", "private"]
     start: Annotated[int, Field(ge=1, le=1048574)]
+
+
+class BrowserRender(_Request):
+    """Inclusive frame range of a web animation. Frame N shows N / fps seconds."""
+
+    end: Annotated[int, Field(ge=0, le=1048574)]
+    fps: int | float
+    height: Annotated[int, Field(ge=16, le=4096)]
+    start: Annotated[int, Field(ge=0, le=1048574)]
+    transparent: bool = False
+    width: Annotated[int, Field(ge=16, le=4096)]
+
+
+class BrowserView(_Request):
+    """How a private worker shows the page of a web animation."""
+
+    fps: int | float
+    height: Annotated[int, Field(ge=16, le=4096)]
+    transparent: bool = False
+    width: Annotated[int, Field(ge=16, le=4096)]
 
 
 class BulkAudioClipItem(_Request):
@@ -431,11 +451,13 @@ class ClockMove(_Request):
 
 
 class ComputeRequest(_Request):
-    """Transcode a video or render a frame from a trusted packed Blender file."""
+    """Transcode a video, or render frames of a packed Blender file or a web animation."""
 
-    end_frame: Annotated[int, Field(ge=1, le=1048574)] | None = None
-    frame: Annotated[int, Field(ge=1, le=1048574)] = 1
-    kind: Literal["transcode", "blender"]
+    browser: BrowserView | None = None
+    end_frame: Annotated[int, Field(ge=0, le=1048574)] | None = None
+    frame: Annotated[int, Field(ge=0, le=1048574)] = 1
+    kind: Literal["transcode", "blender", "browser"]
+    machine_id: str | None = None
     media_id: str
 
 
@@ -1036,9 +1058,10 @@ class GenerationTaskPayload(_Model):
     `providers` limits the providers that may run the task (gpugen).
     """
 
-    backend: Literal["h3", "higgsfield", "veo", "blender", "image"]
+    backend: Literal["h3", "higgsfield", "veo", "blender", "image", "browser"]
+    browser: BrowserRender | None = None
     files: Annotated[dict[str, TaskFile], Field(max_length=72)]
-    h3: dict[str, Any] | None = None
+    h3: H3Section | None = None
     higgsfield: dict[str, Any] | None = None
     image: ImageSettings | None = None
     input_media_ids: Annotated[list[str], Field(max_length=80)] = Field(
@@ -1263,10 +1286,11 @@ class GpuTaskOut(_Model):
     """One generation task."""
 
     allowed_transitions: list[str] | None = None
+    asset_item_id: str | None = None
     assigned_approval_id: str | None = None
     assigned_machine_id: str | None = None
     attempts: int
-    backend: Literal["h3", "higgsfield", "veo", "blender", "image"]
+    backend: Literal["h3", "higgsfield", "veo", "blender", "image", "browser"]
     cancel_requested_at: datetime | None
     claim_owner: str | None
     claimed_approval_id: str | None = None
@@ -1300,6 +1324,7 @@ class GpuTaskOut(_Model):
     error: str
     error_detail: dict[str, Any] | None
     finished_at: datetime | None
+    frames_done: int | None = None
     h3_preset: str | None = None
     h3_preset_override: Literal["864p", "2k"] | None = None
     higgsfield_model: str | None = None
@@ -1348,6 +1373,7 @@ class GpuTaskOut(_Model):
     ]
     task_seconds: float | None
     updated_at: datetime
+    worker_frames: bool = False
     workspace_id: str
 
 
@@ -1380,11 +1406,64 @@ class GrantApprovalRequest(_Request):
     task_ids: Annotated[list[str], Field(max_length=200)] = Field(default_factory=list)
 
 
-class ImageSettings(_Request):
-    """Native Z-Image Turbo output and its destination in shot review."""
+class H3Clip(_Request):
+    """A video that guides the take from one frame."""
 
-    destination: Literal["start_frame", "keyframe"] = "start_frame"
+    frame: Annotated[int, Field(ge=0, lt=362)]
+    video: Annotated[str, Field(min_length=1, max_length=240)]
+
+
+class H3Keyframe(_Request):
+    """A picture that the take reaches at one frame. It is also in `references`."""
+
+    frame: Annotated[int, Field(ge=1, lt=362)]
+    image: Annotated[str, Field(min_length=1, max_length=240)]
+
+
+class H3Section(_Request):
+    """The inputs of one MiniMax H3 take. A hosted copy of a shot can have more.
+
+    Send one soundtrack: `audio`, or `vocal_guide` with two voices in
+    `ref_audios`, or `control_audio` with `control_kind`. Leave out unused fields.
+    """
+
+    audio: Annotated[str, Field(min_length=1, max_length=240)] | None = None
+    control_audio: Annotated[str, Field(min_length=1, max_length=240)] | None = None
+    control_kind: Literal["depth", "canny"] | None = None
+    end_frame: Annotated[str, Field(min_length=1, max_length=240)] | None = None
+    guide_clips: Annotated[list[H3Clip], Field(max_length=32)] = Field(
+        default_factory=list
+    )
+    keyframes: Annotated[list[H3Keyframe], Field(max_length=32)] = Field(
+        default_factory=list
+    )
+    preset: Literal["576p-draft", "864p", "864p-40", "2k"] | None = None
+    prompt: Annotated[str, Field(min_length=1, max_length=60000)] | None = None
+    ref_audios: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=240)]], Field(max_length=3)
+    ] = Field(default_factory=list)
+    ref_videos: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=240)]], Field(max_length=32)
+    ] = Field(default_factory=list)
+    references: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=240)]], Field(max_length=32)
+    ] = Field(default_factory=list)
+    seconds: int | float | None = None
+    seed: Annotated[int, Field(ge=0, lt=18446744073709551616)] | None = None
+    start_frame: Annotated[str, Field(min_length=1, max_length=240)] | None = None
+    vocal_guide: Annotated[str, Field(min_length=1, max_length=240)] | None = None
+
+
+class ImageSettings(_Request):
+    """The output of an image model and its destination. It waits for a review."""
+
+    asset_id: Annotated[str, Field(max_length=64)] | None = None
+    asset_item_id: Annotated[str, Field(max_length=64)] | None = None
+    destination: Literal["start_frame", "keyframe", "asset"] = "start_frame"
     height: Annotated[int, Field(ge=512, le=2048)]
+    references: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=240)]], Field(max_length=9)
+    ] = Field(default_factory=list)
     seed: Annotated[int, Field(ge=0, le=9007199254740991)]
     width: Annotated[int, Field(ge=512, le=2048)]
 
@@ -1832,6 +1911,7 @@ class PrivateJobOut(_Model):
     height: int | None = None
     kind: Literal[
         "blender",
+        "browser",
         "transcode",
         "studio-playback",
         "studio-social",
@@ -3750,7 +3830,8 @@ class UpdateGpuTaskRequest(_Request):
     """Change, pause, resume, cancel or return a task, or dismiss its rebuild.
 
     Send state `paused` or `queued` by itself to pause or resume a shot in
-    the shared queue. The task keeps its place in the queue.
+    the shared queue, or a render on private workers. The task keeps its place
+    in the queue. A paused render finishes the frame ranges that already run.
     A cancel of a queued or paused task ends it at once. A cancel of a claimed
     or running task sets `cancel_requested`. The executor stops the task
     after it reads this state on its next heartbeat.
@@ -4102,6 +4183,8 @@ __all__ = [
     "BalanceRefreshReceipt",
     "BindProjectAssetRequest",
     "BlenderRender",
+    "BrowserRender",
+    "BrowserView",
     "BulkAudioClipItem",
     "BulkAudioClipsRequest",
     "BulkAudioClipsResponse",
@@ -4171,6 +4254,9 @@ __all__ = [
     "GpuTaskOut",
     "GpuTaskResponse",
     "GrantApprovalRequest",
+    "H3Clip",
+    "H3Keyframe",
+    "H3Section",
     "ImageSettings",
     "InitUploadRequest",
     "JobListResponse",
