@@ -756,10 +756,11 @@ def run(args: argparse.Namespace, client: StudioClient) -> tuple[dict[str, Any],
     result = _build(args, client)
     if result.task is None:
         for path in result.missing:
-            _tell(
-                f"{path} is not in Scenes.run yet. Its media_id and the package hash "
-                "exist after the upload."
-            )
+            how = "The task uploads it."
+            if path.is_file():
+                role = _media_role(path)
+                how = f"Upload it: studio media upload '{path}' --role {role}"
+            _tell(f"no media_id and package hash yet: {path} is not uploaded. {how}")
         return result.request, 0
     answer: dict[str, Any] = {"created": result.created, "next": _next(result)}
     task, code = result.task, 0

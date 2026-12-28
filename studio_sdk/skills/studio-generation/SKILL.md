@@ -18,7 +18,7 @@ description: Connect a video generation provider, set up private workers, or pre
     --audio guide.wav --seconds 5 --review review.json
   ```
 
-- `--dry-run` prints the package and uploads nothing. The package hash needs the uploaded files: use `studio media upload` first when a reviewer needs the hash. `video` needs an independent review of that hash, or `--override REASON` when the user agrees to have none.
+- `--dry-run` prints the package and uploads nothing. The package hash needs the uploaded files: when a reviewer needs it, run the upload commands that `--dry-run` names, then `--dry-run` again. `video` needs an independent review of that hash, or `--override REASON` when the user agrees to have none.
 - `--wait` exits with 0 when the result is in review, 1 when the task failed or was cancelled, and 3 at `--timeout`. `render --mode hybrid`, and `video` without a suitable worker, wait until the user approves a cloud server.
 - The same package is queued once. After a failure, read the error first, then use `--key NAME` to queue it again.
 - Blender renders with Cycles from a packed file and runs no scripts: tell the user when a scene needs EEVEE. A web animation is a folder or zip with `index.html` at its root, relative files only and no network. It can define `window.scenes = {ready: Promise, seek(seconds)}`. A web animation needs a worker with **Web animation** turned on.
