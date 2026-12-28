@@ -8,9 +8,21 @@ description: Connect a video generation provider, set up private workers, or pre
 - Follow the [generation guide](https://scenes.run/docs/generation.md) or the [private worker guide](https://scenes.run/docs/workers.md). Have an admin handle provider secrets and pairing links directly. Never collect them in chat.
 - Confirm the workspace and inspect `studio_read_gpu_status`, `studio_read_provider_balances` and the compute preference with `studio_read_compute`. Do not start a job just to test a connection.
 - Resolve the intended shot and approved references. Check permission to send inputs to the requested machines or providers. Keep private-only work on authorized machines. Never substitute rentals without permission.
-- For a private worker job, get permission to share the file with these devices. Then use `studio compute submit scene.blend --frames 12-15` or `studio compute submit video.mov`, or upload the file and call `studio_queue_compute_job`. Track the `job_ids` with `studio compute jobs ID...`, or with `job_id` in `studio_read_compute`. This never rents a GPU.
-- These jobs render Blender frames with Cycles, or convert a video to MP4. They do not run browser pages, Blender Python scripts or other code: do that work on your own computer, and tell the user when a scene needs EEVEE.
-- Download the results when the jobs complete. Scenes.run can delete a result that nothing uses 24 hours after it arrives. Blender frames are separate PNG files: join them with `ffmpeg`, then submit the video as a revision.
+- To make a version of a shot on private workers, get permission to share the files with these devices, then use one of these commands. They upload the files, build the package and queue it. They never rent a server or approve spending.
+
+  ```sh
+  studio generate render scene.blend --project P --shot S04 --frames 1-120 --fps 24 --wait
+  studio generate browser page/ --project P --shot S04 --frames 0-119 --fps 24 --size 1920x1080 --wait
+  studio generate image --project P --shot S04 --prompt-file prompt.txt --size 1536x864
+  studio generate video --project P --shot S04 --prompt-file prompt.txt --start-frame start.png \
+    --audio guide.wav --seconds 5 --review review.json
+  ```
+
+- `--dry-run` prints the package and uploads nothing. The package hash needs the uploaded files: use `studio media upload` first when a reviewer needs the hash. `video` needs an independent review of that hash, or `--override REASON` when the user agrees to have none.
+- `--wait` exits with 0 when the result is in review, 1 when the task failed or was cancelled, and 3 at `--timeout`. `render --mode hybrid`, and `video` without a suitable worker, wait until the user approves a cloud server.
+- The same package is queued once. After a failure, read the error first, then use `--key NAME` to queue it again.
+- Blender renders with Cycles from a packed file and runs no scripts: tell the user when a scene needs EEVEE. A web animation is a folder or zip with `index.html` at its root, relative files only and no network. It can define `window.scenes = {ready: Promise, seek(seconds)}`. A web animation needs a worker with **Web animation** turned on.
+- For separate PNG frames or an MP4 conversion, use `studio compute submit scene.blend --frames 12-15` or `studio compute submit video.mov`. Track the `job_ids` with `studio compute jobs ID...`, and download the results: Scenes.run can delete a result that nothing uses 24 hours after it arrives.
 - A restricted production token cannot enqueue paid GPU work. Hand those requests to an authorized producer.
-- Review the package and quote provider, model, attempts and cost limits. Submit authorized work with `studio_enqueue_gpu_task` using a stable idempotency key. Choose a paused task for preparation alone. Leave paid approvals to the user.
+- Review the package and quote provider, model, attempts and cost limits. Submit other authorized work with `studio_enqueue_gpu_task` using a stable idempotency key. Choose a paused task for preparation alone. Leave paid approvals to the user.
 - Track with `studio_list_gpu_tasks` or `studio_read_gpu_task`. Confirm completion and review the imported revision. Refresh state after interruptions before considering a retry.

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "opendle-studio-sdk"
-version = "0.5.0"
+version = "0.6.0"
 description = "Python client, CLI and agent skills for Scenes.run"
 readme = "README.md"
 requires-python = ">=3.12"

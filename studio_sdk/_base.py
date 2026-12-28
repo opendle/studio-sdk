@@ -53,6 +53,14 @@ def _transition(response: httpx.Response) -> TransitionErrorOut | None:
         return None
 
 
+def _field_error(item: dict[str, Any]) -> str:
+    """Return one refused field as `payload.image.width: the reason`."""
+    where = [str(part) for part in item["loc"]]
+    if where[:1] == ["body"]:
+        where = where[1:]
+    return f"{'.'.join(where)}: {item['msg']}" if where else str(item["msg"])
+
+
 def error_detail(response: httpx.Response) -> str:
     """Return the `detail` of a Studio error answer, or the start of its text."""
     try:
@@ -60,6 +68,11 @@ def error_detail(response: httpx.Response) -> str:
     except ValueError:
         return response.text[:500]
     detail = data.get("detail", data) if isinstance(data, dict) else data
+    if isinstance(detail, list) and detail:
+        try:
+            return "; ".join(_field_error(item) for item in detail)[:2000]
+        except (KeyError, TypeError):
+            pass
     return detail if isinstance(detail, str) else json.dumps(detail)[:2000]
 
 

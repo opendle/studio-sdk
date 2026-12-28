@@ -22,6 +22,8 @@ studio whoami
 
 `stable` is always the newest release. The command looks for a new release once a day and installs it, with the skills of the working folder. Set `STUDIO_NO_UPDATE=1` to turn this off.
 
+Queue a 3D render, a web animation, an image or a video from local files with `studio generate`.
+
 The [command reference](https://scenes.run/docs/sdk/) lists the commands.
 
 ## Python
@@ -37,6 +39,21 @@ with StudioClient.from_env() as studio:
     print(studio.identity().capabilities)
     for project in studio.list_projects()["items"]:
         print(project["id"], project["display_title"])
+```
+
+[generate.py](studio_sdk/generate.py) has the functions of `studio generate`:
+
+```python
+from pathlib import Path
+
+from studio_sdk import StudioClient, generate
+
+with StudioClient.from_env() as studio:
+    queued = generate.render(
+        studio, "PROJECT", Path("scene.blend"), shot="S04", start=1, end=120, fps=24
+    )
+    task = generate.wait(studio, queued.task.id)
+    print(task.state, task.revision_id)
 ```
 
 `from_env` uses `STUDIO_API_TOKEN` when it is set, else the sign-in of `studio login`. The methods are in [_operations.py](studio_sdk/_operations.py) and [client.py](studio_sdk/client.py), the models in [models.py](studio_sdk/models.py), and the contract in [openapi.json](openapi.json). A method takes a model or a mapping. When a request fails, look at `StudioError.status_code` and `StudioError.transition`.

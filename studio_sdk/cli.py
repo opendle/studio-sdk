@@ -15,7 +15,15 @@ from typing import Any
 
 import httpx
 
-from studio_sdk import StudioClient, StudioError, auth, commands, feedback, update
+from studio_sdk import (
+    StudioClient,
+    StudioError,
+    auth,
+    commands,
+    feedback,
+    generate,
+    update,
+)
 from studio_sdk.client import as_json, make_cost, revision_key
 from studio_sdk.install import find_folder, install, is_current, setup
 
@@ -206,6 +214,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     p = compute.add_parser("jobs", help="Show jobs by ID, also old ones.")
     p.add_argument("job_id", nargs="+", metavar="JOB_ID", help="Up to 100 IDs.")
+    generate.add_parser(sub)
     p = sub.add_parser(
         "api",
         help="Send a request to any API route.",
@@ -264,6 +273,10 @@ def _remote(args: argparse.Namespace, client: StudioClient) -> int:
             commands.emit(client.read_compute(job_id=args.job_id)["jobs"])
         else:
             commands.emit(client.read_compute())
+    elif args.cmd == "generate":
+        answer, code = generate.run(args, client)
+        commands.emit(answer)
+        return code
     elif args.cmd == "api":
         commands.emit(_api(args, client))
     elif args.cmd == "submit":
