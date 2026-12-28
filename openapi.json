@@ -23279,8 +23279,24 @@
     },
     "/api/v1/compute": {
       "get": {
-        "description": "Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs.",
+        "description": "Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
         "operationId": "read_compute_api_v1_compute_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "job_id",
+            "required": false,
+            "schema": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 100,
+              "title": "Job Id",
+              "type": "array"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -23293,6 +23309,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Read Compute",
@@ -23301,7 +23327,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs.",
+          "description": "Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
           "name": "read_compute"
         }
       }

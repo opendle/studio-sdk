@@ -543,12 +543,12 @@ class Operations(BaseClient):
             )
         )
 
-    def read_compute(self) -> dict[str, Any]:
-        """Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs.
+    def read_compute(self, *, job_id: list[str] | None = None) -> dict[str, Any]:
+        """Read the private workers (paired machines), their supported workloads, the compute preference and the last 100 jobs with their output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.
 
         `GET /api/v1/compute`
         """
-        return _object(self._call("GET", "/api/v1/compute"))
+        return _object(self._call("GET", "/api/v1/compute", params={"job_id": job_id}))
 
     def queue_compute_job(
         self, body: ComputeRequest | Mapping[str, Any]

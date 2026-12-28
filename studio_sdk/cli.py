@@ -188,7 +188,7 @@ def _parser() -> argparse.ArgumentParser:
     sub.add_parser("projects", help="List the first page of projects.")
     sub.add_parser("gpu", help="Show the generation queue and its servers.")
     p = sub.add_parser(
-        "compute", help="Show the private workers and their jobs, or submit a job."
+        "compute", help="Show the private workers and their jobs, or submit jobs."
     )
     compute = p.add_subparsers(dest="compute_cmd")
     p = compute.add_parser(
@@ -204,6 +204,8 @@ def _parser() -> argparse.ArgumentParser:
         metavar="N[-M]",
         help="Blender frames, both included, up to 100. Default: 1.",
     )
+    p = compute.add_parser("jobs", help="Show jobs by ID, also old ones.")
+    p.add_argument("job_id", nargs="+", metavar="JOB_ID", help="Up to 100 IDs.")
     p = sub.add_parser(
         "api",
         help="Send a request to any API route.",
@@ -256,11 +258,12 @@ def _remote(args: argparse.Namespace, client: StudioClient) -> int:
     elif args.cmd == "gpu":
         commands.emit(as_json(client.read_gpu_status()))
     elif args.cmd == "compute":
-        commands.emit(
-            compute_submit(args.file, args.frames, client)
-            if args.compute_cmd
-            else client.read_compute()
-        )
+        if args.compute_cmd == "submit":
+            commands.emit(compute_submit(args.file, args.frames, client))
+        elif args.compute_cmd == "jobs":
+            commands.emit(client.read_compute(job_id=args.job_id)["jobs"])
+        else:
+            commands.emit(client.read_compute())
     elif args.cmd == "api":
         commands.emit(_api(args, client))
     elif args.cmd == "submit":

@@ -314,3 +314,17 @@ def test_compute_submit_refuses_before_upload(tmp_path, name, frames, preference
         pytest.raises(ValueError),
     ):
         cli.compute_submit(path, frames, client)
+
+
+def test_compute_jobs_by_id(monkeypatch, capsys):
+    def response(request):
+        assert request.url.path == "/api/v1/compute"
+        ids = request.url.params.get_list("job_id")
+        return httpx.Response(200, json={"jobs": [{"id": key} for key in ids]})
+
+    client = StudioClient(
+        "https://studio.example.org", "example", transport=httpx.MockTransport(response)
+    )
+    monkeypatch.setattr(StudioClient, "from_env", lambda: client)
+    assert cli.run(["compute", "jobs", "j1", "j2"]) == 0
+    assert json.loads(capsys.readouterr().out) == [{"id": "j1"}, {"id": "j2"}]
