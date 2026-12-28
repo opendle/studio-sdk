@@ -6612,6 +6612,17 @@
             ],
             "title": "Assigned Approval Id"
           },
+          "assigned_machine_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned Machine Id"
+          },
           "attempts": {
             "title": "Attempts",
             "type": "integer"
@@ -6964,6 +6975,17 @@
           "priority": {
             "title": "Priority",
             "type": "integer"
+          },
+          "private_machine_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Private Machine Id"
           },
           "progress": {
             "title": "Progress",
@@ -8123,6 +8145,17 @@
         "additionalProperties": true,
         "description": "Who calls, and what the caller may do in the active workspace.",
         "properties": {
+          "agent_setup": {
+            "default": "connected",
+            "description": "`connected` when an agent of this user works in the active workspace. If not, `dismissed` when the user hid the setup on Home, or `open`.",
+            "enum": [
+              "open",
+              "dismissed",
+              "connected"
+            ],
+            "title": "Agent Setup",
+            "type": "string"
+          },
           "capabilities": {
             "description": "Effective capabilities after workspace and token restrictions.",
             "items": {

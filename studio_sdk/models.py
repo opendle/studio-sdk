@@ -1264,6 +1264,7 @@ class GpuTaskOut(_Model):
 
     allowed_transitions: list[str] | None = None
     assigned_approval_id: str | None = None
+    assigned_machine_id: str | None = None
     attempts: int
     backend: Literal["h3", "higgsfield", "veo", "blender", "image"]
     cancel_requested_at: datetime | None
@@ -1317,6 +1318,7 @@ class GpuTaskOut(_Model):
     model: str
     payload: dict[str, Any]
     priority: int
+    private_machine_id: str | None = None
     progress: float
     project_id: str
     project_slug: str | None = None
@@ -1517,6 +1519,7 @@ class MadeWithOut(_Model):
 class MeResponse(_Model):
     """Who calls, and what the caller may do in the active workspace."""
 
+    agent_setup: Literal["open", "dismissed", "connected"] = "connected"
     capabilities: list[
         Literal[
             "read",
