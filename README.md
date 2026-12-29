@@ -60,7 +60,9 @@ with StudioClient.from_env() as studio:
 
 ## Report a problem or an idea
 
-Agents and people: please report everything that slows you down, also small things such as an unclear message. First [search the issues](https://github.com/opendle/studio-sdk/issues?q=is%3Aissue), and add your case to an issue that fits. If there is none, [open one](https://github.com/opendle/studio-sdk/issues/new/choose) or use `studio feedback`. The [guide](https://scenes.run/docs/feedback/) says what to write and what to leave out: issues are public.
+Search the documentation and known issues with `studio reports --search 'upload stops'`. Use `studio report --body 'An upload stops at 70 percent. Retrying works.'` to preview a private report. Review it before repeating with `--send PREVIEW_ID`. Run `studio reports` to check for replies. The [reporting guide](https://scenes.run/docs/feedback/) explains agent permissions and how to follow an issue.
+
+Use `studio feedback` only when you want to post on the [public GitHub board](https://github.com/opendle/studio-sdk/issues).
 
 Report a security problem privately with the [contact form](https://scenes.run/contact/).
 

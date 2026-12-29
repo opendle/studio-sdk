@@ -56,6 +56,7 @@ from studio_sdk.models import (
     PinRevisionCameraRequest,
     PlanReleaseRequest,
     PlanReleaseResponse,
+    ProductReport,
     ProjectDetailResponse,
     ProjectReferencesResponse,
     ProjectVersionResponse,
@@ -76,6 +77,7 @@ from studio_sdk.models import (
     ReplaceReferenceRequest,
     ReplaceReferenceResponse,
     ReplyFeedbackRequest,
+    ReportListResponse,
     ResolveFeedbackRequest,
     RespondRemarkRequest,
     ReviewAssetItemRequest,
@@ -101,6 +103,7 @@ from studio_sdk.models import (
     SongDraftSyncResult,
     StopApprovalRequest,
     StopRunRequest,
+    SubmitReportRequest,
     SyncProjectShotAudioRequest,
     SyncProjectShotAudioResponse,
     SyncRevisionAudioRequest,
@@ -1800,6 +1803,44 @@ class Operations(BaseClient):
         `DELETE /api/v1/release-slots/{slot_id}`
         """
         self._call("DELETE", f"/api/v1/release-slots/{_segment(slot_id)}")
+
+    def list_reports(
+        self,
+        *,
+        view: Literal["mine", "issues", "features", "search"] | None = None,
+        q: str | None = None,
+        report_id: str | None = None,
+        issue_id: str | None = None,
+        offset: int | None = None,
+    ) -> ReportListResponse:
+        """List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q to find documentation and known issues before filing. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.
+
+        `GET /api/v1/reports`
+        """
+        return ReportListResponse.model_validate(
+            self._call(
+                "GET",
+                "/api/v1/reports",
+                params={
+                    "view": view,
+                    "q": q,
+                    "report_id": report_id,
+                    "issue_id": issue_id,
+                    "offset": offset,
+                },
+            )
+        )
+
+    def submit_report(
+        self, body: SubmitReportRequest | Mapping[str, Any]
+    ) -> ProductReport:
+        """Privately report a product bug, feature, improvement or question to Scenes.run. Check studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use issue_id to follow a public issue or report_id with body to reply. For security use the private contact form.
+
+        `POST /api/v1/reports`
+        """
+        return ProductReport.model_validate(
+            self._call("POST", "/api/v1/reports", body=_body(SubmitReportRequest, body))
+        )
 
     def wait_for_review(
         self,

@@ -11178,6 +11178,227 @@
         "title": "PrivateWorkerContext",
         "type": "object"
       },
+      "ProductIssue": {
+        "description": "Maintainer-authored information about a shared issue.",
+        "properties": {
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "github_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github Number"
+          },
+          "github_state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "open",
+                  "closed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github State"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "bug",
+              "feature",
+              "improvement",
+              "question"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "normal",
+              "high",
+              "critical"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "release_version": {
+            "title": "Release Version",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "reviewing",
+              "planned",
+              "in_progress",
+              "fixed",
+              "answered",
+              "declined"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workaround": {
+            "title": "Workaround",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "kind",
+          "component",
+          "priority",
+          "status",
+          "github_number",
+          "workaround",
+          "release_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProductIssue",
+        "type": "object"
+      },
+      "ProductReport": {
+        "description": "One private report, with public issue details only after publication.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "diagnostics": {
+            "$ref": "#/components/schemas/ReportDiagnosticsOut"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductIssue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "enum": [
+              "bug",
+              "feature",
+              "improvement",
+              "question"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "replies": {
+            "items": {
+              "$ref": "#/components/schemas/ReportReply"
+            },
+            "title": "Replies",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "reviewing",
+              "planned",
+              "in_progress",
+              "fixed",
+              "answered",
+              "declined"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportDoc"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "token_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token Name"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "body",
+          "component",
+          "token_name",
+          "diagnostics",
+          "created_at",
+          "updated_at",
+          "status",
+          "issue",
+          "replies",
+          "suggestion"
+        ],
+        "title": "ProductReport",
+        "type": "object"
+      },
       "ProductionCostOut": {
         "additionalProperties": true,
         "description": "Recorded USD plus the estimated value of credits with a known rate.",
@@ -15340,6 +15561,238 @@
         "title": "ReplyFeedbackRequest",
         "type": "object"
       },
+      "ReportDiagnostics": {
+        "additionalProperties": false,
+        "description": "Optional, deliberately narrow context. No paths, identifiers or raw errors.",
+        "properties": {
+          "browser": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "pattern": "^[\\w ._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Browser"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "pattern": "^[\\w ._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "pattern": "^[\\w ._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operation"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "pattern": "^[\\w ._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "title": "ReportDiagnostics",
+        "type": "object"
+      },
+      "ReportDiagnosticsOut": {
+        "additionalProperties": false,
+        "description": "Technical details provided by the reporter.",
+        "properties": {
+          "browser": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "pattern": "^[\\w ._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Browser"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "pattern": "^[\\w ._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "pattern": "^[\\w ._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operation"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "pattern": "^[\\w ._:/-]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "title": "ReportDiagnosticsOut",
+        "type": "object"
+      },
+      "ReportDoc": {
+        "description": "A verified excerpt from the published documentation.",
+        "properties": {
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "url",
+          "excerpt"
+        ],
+        "title": "ReportDoc",
+        "type": "object"
+      },
+      "ReportListResponse": {
+        "description": "One page of a member's reports or the public issue board.",
+        "properties": {
+          "agent_policy": {
+            "enum": [
+              "always",
+              "ask",
+              "never"
+            ],
+            "title": "Agent Policy",
+            "type": "string"
+          },
+          "ai_enabled": {
+            "title": "Ai Enabled",
+            "type": "boolean"
+          },
+          "docs": {
+            "items": {
+              "$ref": "#/components/schemas/ReportDoc"
+            },
+            "title": "Docs",
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ProductIssue"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ProductReport"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reports",
+          "issues",
+          "docs",
+          "more",
+          "agent_policy",
+          "ai_enabled"
+        ],
+        "title": "ReportListResponse",
+        "type": "object"
+      },
+      "ReportReply": {
+        "description": "One message in a report's private conversation.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "staff": {
+            "title": "Staff",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "staff",
+          "body",
+          "created_at"
+        ],
+        "title": "ReportReply",
+        "type": "object"
+      },
       "ResolveAssetsResponse": {
         "additionalProperties": true,
         "description": "The exact approved references of the bound and linked assets.",
@@ -18685,6 +19138,96 @@
           "name"
         ],
         "title": "SubgroupChoiceOut",
+        "type": "object"
+      },
+      "SubmitReportRequest": {
+        "additionalProperties": false,
+        "description": "Submit a product report, follow a known issue or reply to a report.",
+        "properties": {
+          "allow_ai": {
+            "default": false,
+            "description": "Allow OpenAI to review the redacted text. Requires the user's permission.",
+            "title": "Allow Ai",
+            "type": "boolean"
+          },
+          "body": {
+            "default": "",
+            "maxLength": 3000,
+            "title": "Body",
+            "type": "string"
+          },
+          "component": {
+            "default": "",
+            "maxLength": 80,
+            "pattern": "^[\\w ._:/-]*$",
+            "title": "Component",
+            "type": "string"
+          },
+          "confirmed": {
+            "default": false,
+            "description": "Agent only. True when the user explicitly approved sending this exact report.",
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "diagnostics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportDiagnostics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "doc_id": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "issue_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Id"
+          },
+          "kind": {
+            "default": "bug",
+            "enum": [
+              "bug",
+              "feature",
+              "improvement",
+              "question"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          }
+        },
+        "title": "SubmitReportRequest",
         "type": "object"
       },
       "SyncProjectShotAudioItem": {
@@ -30532,6 +31075,164 @@
         "x-mcp": {
           "description": "Move one publication of a release plan (`scheduled_at` with a time zone), or set it to publish at once (`publish_now`). A slot that Popster has and did not send (state sent, `reschedule` in allowed_transitions) moves in Popster too; this needs the `publish` capability (else 403). A queued slot, or one with a post that Popster sent, cannot change (409).",
           "name": "update_release_slot",
+          "open_world": true
+        }
+      }
+    },
+    "/api/v1/reports": {
+      "get": {
+        "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q to find documentation and known issues before filing. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.",
+        "operationId": "list_reports_api_v1_reports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "mine",
+              "enum": [
+                "mine",
+                "issues",
+                "features",
+                "search"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 3000,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "report_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Report Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "issue_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Issue Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Reports",
+        "tags": [
+          "reports"
+        ],
+        "x-access": "read",
+        "x-mcp": {
+          "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q to find documentation and known issues before filing. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.",
+          "name": "list_reports"
+        }
+      },
+      "post": {
+        "description": "Privately report a product bug, feature, improvement or question to Scenes.run. Check studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use issue_id to follow a public issue or report_id with body to reply. For security use the private contact form.",
+        "operationId": "submit_report_api_v1_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Report",
+        "tags": [
+          "reports"
+        ],
+        "x-access": "read",
+        "x-mcp": {
+          "description": "Privately report a product bug, feature, improvement or question to Scenes.run. Check studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use issue_id to follow a public issue or report_id with body to reply. For security use the private contact form.",
+          "name": "submit_report",
           "open_world": true
         }
       }

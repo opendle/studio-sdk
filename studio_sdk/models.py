@@ -2107,6 +2107,45 @@ class PrivateWorkerContext(_Model):
     thumbnail_url: str | None = None
 
 
+class ProductIssue(_Model):
+    """Maintainer-authored information about a shared issue."""
+
+    component: str
+    created_at: datetime
+    github_number: int | None
+    github_state: Literal["open", "closed"] | None = None
+    id: str
+    kind: Literal["bug", "feature", "improvement", "question"]
+    priority: Literal["low", "normal", "high", "critical"]
+    release_version: str
+    status: Literal[
+        "new", "reviewing", "planned", "in_progress", "fixed", "answered", "declined"
+    ]
+    summary: str
+    title: str
+    updated_at: datetime
+    workaround: str
+
+
+class ProductReport(_Model):
+    """One private report, with public issue details only after publication."""
+
+    body_: str = Field(alias="body")
+    component: str
+    created_at: datetime
+    diagnostics: ReportDiagnosticsOut
+    id: str
+    issue: ProductIssue | None
+    kind: Literal["bug", "feature", "improvement", "question"]
+    replies: list[ReportReply]
+    status: Literal[
+        "new", "reviewing", "planned", "in_progress", "fixed", "answered", "declined"
+    ]
+    suggestion: ReportDoc | None
+    token_name: str | None
+    updated_at: datetime
+
+
 class ProductionCostOut(_Model):
     """Recorded USD plus the estimated value of credits with a known rate."""
 
@@ -2911,6 +2950,57 @@ class ReplyFeedbackRequest(_Request):
     body_: Annotated[str, Field(min_length=1, max_length=4000)] = Field(alias="body")
 
 
+class ReportDiagnostics(_Request):
+    """Optional, deliberately narrow context. No paths, identifiers or raw errors."""
+
+    browser: Annotated[str, Field(max_length=80, pattern="^[\\w ._:/-]*$")] | None = (
+        None
+    )
+    code: Annotated[str, Field(max_length=80, pattern="^[\\w ._:/-]*$")] | None = None
+    operation: Annotated[str, Field(max_length=80, pattern="^[\\w ._:/-]*$")] | None = (
+        None
+    )
+    page: Annotated[str, Field(max_length=80, pattern="^[\\w ._:/-]*$")] | None = None
+
+
+class ReportDiagnosticsOut(_Model):
+    """Technical details provided by the reporter."""
+
+    browser: str | None = None
+    code: str | None = None
+    operation: str | None = None
+    page: str | None = None
+
+
+class ReportDoc(_Model):
+    """A verified excerpt from the published documentation."""
+
+    excerpt: str
+    id: str
+    title: str
+    url: str
+
+
+class ReportListResponse(_Model):
+    """One page of a member's reports or the public issue board."""
+
+    agent_policy: Literal["always", "ask", "never"]
+    ai_enabled: bool
+    docs: list[ReportDoc]
+    issues: list[ProductIssue]
+    more: bool
+    reports: list[ProductReport]
+
+
+class ReportReply(_Model):
+    """One message in a report's private conversation."""
+
+    body_: str = Field(alias="body")
+    created_at: datetime
+    id: str
+    staff: bool
+
+
 class ResolveAssetsResponse(_Model):
     """The exact approved references of the bound and linked assets."""
 
@@ -3585,6 +3675,20 @@ class SubgroupChoiceOut(_Model):
     item_count: int = 0
     name: str
     parent_subgroup_id: str | None = None
+
+
+class SubmitReportRequest(_Request):
+    """Submit a product report, follow a known issue or reply to a report."""
+
+    allow_ai: bool = False
+    body_: Annotated[str, Field(max_length=3000)] = Field(default="", alias="body")
+    component: Annotated[str, Field(max_length=80, pattern="^[\\w ._:/-]*$")] = ""
+    confirmed: bool = False
+    diagnostics: ReportDiagnostics | None = None
+    doc_id: Annotated[str, Field(max_length=120)] | None = None
+    issue_id: Annotated[str, Field(max_length=64)] | None = None
+    kind: Literal["bug", "feature", "improvement", "question"] = "bug"
+    report_id: Annotated[str, Field(max_length=64)] | None = None
 
 
 class SyncProjectShotAudioItem(_Model):
@@ -4533,6 +4637,8 @@ __all__ = [
     "PrivateMachineOut",
     "PrivateProgressOut",
     "PrivateWorkerContext",
+    "ProductIssue",
+    "ProductReport",
     "ProductionCostOut",
     "ProductionCreditOut",
     "ProjectAssetLinkOut",
@@ -4594,6 +4700,11 @@ __all__ = [
     "ReplaceReferenceRequest",
     "ReplaceReferenceResponse",
     "ReplyFeedbackRequest",
+    "ReportDiagnostics",
+    "ReportDiagnosticsOut",
+    "ReportDoc",
+    "ReportListResponse",
+    "ReportReply",
     "ResolveAssetsResponse",
     "ResolveFeedbackRequest",
     "ResolvedBindingOut",
@@ -4647,6 +4758,7 @@ __all__ = [
     "StoreLink",
     "StoreLinkOut",
     "SubgroupChoiceOut",
+    "SubmitReportRequest",
     "SyncProjectShotAudioItem",
     "SyncProjectShotAudioRequest",
     "SyncProjectShotAudioResponse",
