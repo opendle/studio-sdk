@@ -11315,6 +11315,13 @@
             "title": "Id",
             "type": "string"
           },
+          "image_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Image Ids",
+            "type": "array"
+          },
           "issue": {
             "anyOf": [
               {
@@ -11330,7 +11337,8 @@
               "bug",
               "feature",
               "improvement",
-              "question"
+              "question",
+              "security"
             ],
             "title": "Kind",
             "type": "string"
@@ -15779,6 +15787,13 @@
             "title": "Id",
             "type": "string"
           },
+          "image_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Image Ids",
+            "type": "array"
+          },
           "staff": {
             "title": "Staff",
             "type": "boolean"
@@ -19209,7 +19224,8 @@
               "bug",
               "feature",
               "improvement",
-              "question"
+              "question",
+              "security"
             ],
             "title": "Kind",
             "type": "string"
@@ -31081,7 +31097,7 @@
     },
     "/api/v1/reports": {
       "get": {
-        "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q to find documentation and known issues before filing. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.",
+        "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q for help and known issues. For security use view=mine without search. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.",
         "operationId": "list_reports_api_v1_reports_get",
         "parameters": [
           {
@@ -31186,12 +31202,12 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q to find documentation and known issues before filing. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.",
+          "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q for help and known issues. For security use view=mine without search. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.",
           "name": "list_reports"
         }
       },
       "post": {
-        "description": "Privately report a product bug, feature, improvement or question to Scenes.run. Check studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use issue_id to follow a public issue or report_id with body to reply. For security use the private contact form.",
+        "description": "Send a private product report or reply. For security, use kind=security and skip search, matching, AI and GitHub. Check agent_policy with studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use report_id with body to reply, or issue_id to follow a non-security issue.",
         "operationId": "submit_report_api_v1_reports_post",
         "requestBody": {
           "content": {
@@ -31231,7 +31247,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Privately report a product bug, feature, improvement or question to Scenes.run. Check studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use issue_id to follow a public issue or report_id with body to reply. For security use the private contact form.",
+          "description": "Send a private product report or reply. For security, use kind=security and skip search, matching, AI and GitHub. Check agent_policy with studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use report_id with body to reply, or issue_id to follow a non-security issue.",
           "name": "submit_report",
           "open_world": true
         }

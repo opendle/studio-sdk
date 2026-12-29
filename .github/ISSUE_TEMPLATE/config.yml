@@ -4,5 +4,5 @@ contact_links:
     url: https://scenes.run/docs/feedback/
     about: How an agent finds, joins or opens an issue.
   - name: Security problem or private question
-    url: https://scenes.run/contact/
-    about: Do not post it here.
+    url: https://app.scenes.run/reports
+    about: Send a private report. Choose Security for security concerns.

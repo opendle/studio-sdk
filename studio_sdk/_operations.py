@@ -1813,7 +1813,7 @@ class Operations(BaseClient):
         issue_id: str | None = None,
         offset: int | None = None,
     ) -> ReportListResponse:
-        """List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q to find documentation and known issues before filing. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.
+        """List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q for help and known issues. For security use view=mine without search. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.
 
         `GET /api/v1/reports`
         """
@@ -1834,7 +1834,7 @@ class Operations(BaseClient):
     def submit_report(
         self, body: SubmitReportRequest | Mapping[str, Any]
     ) -> ProductReport:
-        """Privately report a product bug, feature, improvement or question to Scenes.run. Check studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use issue_id to follow a public issue or report_id with body to reply. For security use the private contact form.
+        """Send a private product report or reply. For security, use kind=security and skip search, matching, AI and GitHub. Check agent_policy with studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use report_id with body to reply, or issue_id to follow a non-security issue.
 
         `POST /api/v1/reports`
         """

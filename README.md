@@ -64,7 +64,7 @@ Search the documentation and known issues with `studio reports --search 'upload 
 
 Use `studio feedback` only when you want to post on the [public GitHub board](https://github.com/opendle/studio-sdk/issues).
 
-Report a security problem privately with the [contact form](https://scenes.run/contact/).
+For a security problem, skip search and select **Security** in [Reports](https://app.scenes.run/reports) or use `studio report --kind security --body -`. These reports stay private and skip matching, AI review and GitHub.
 
 ## License
 

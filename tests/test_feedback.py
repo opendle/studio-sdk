@@ -120,3 +120,19 @@ def test_block_accidental_private_data(value, capsys):
     result = capsys.readouterr()
     assert value not in result.err
     assert not result.out
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["feedback", "--search", "security problem"],
+        [*REPORT, "--title", "Possible data leak"],
+        ["feedback", "--issue", "7", "--body", "Security issue in sharing"],
+    ],
+)
+def test_security_stays_off_github(command, monkeypatch, capsys):
+    monkeypatch.setattr(httpx, "get", lambda *a, **kw: pytest.fail("GitHub lookup"))
+    assert run(command) == 1
+    result = capsys.readouterr()
+    assert not result.out
+    assert "--kind security" in result.err

@@ -20,7 +20,7 @@ from studio_sdk.client import (
     as_json,
     media_role_for,
 )
-from studio_sdk.feedback import SENSITIVE
+from studio_sdk.feedback import SENSITIVE, looks_like_security
 from studio_sdk.models import CostIn, CreateRevisionRequest, RevisionFileIn
 
 MEDIA_ROLES = ("general", "music", "audio", "video", "image", "model_3d", "document")
@@ -101,7 +101,10 @@ def add_parsers(sub: Any) -> tuple[argparse.ArgumentParser, Any]:
         "--reply", metavar="ID", help="Add a private reply to a report."
     )
     p.add_argument(
-        "--kind", choices=("bug", "feature", "improvement", "question"), default="bug"
+        "--kind",
+        choices=("bug", "feature", "improvement", "question", "security"),
+        default="bug",
+        help="Choose security to keep a report out of matching and AI review.",
     )
     p.add_argument("--component", default="", help="Affected feature or tool.")
     p.add_argument("--body", default="", help="Description or reply, or - for stdin.")
@@ -421,6 +424,10 @@ def _cmd_inbox(args: argparse.Namespace, client: StudioClient) -> int:
 def _list_reports(args: argparse.Namespace, client: StudioClient) -> dict[str, Any]:
     """Never copy a full report into a search URL."""
     query = args.search
+    if query and looks_like_security(query):
+        raise ValueError(
+            "Skip search for security problems. Use studio report --kind security --body -."
+        )
     if query is not None and (
         not query.strip() or len(query) > 160 or SENSITIVE.search(query)
     ):
@@ -449,10 +456,13 @@ def _report(args: argparse.Namespace, client: StudioClient) -> dict[str, Any]:
         )
     if SENSITIVE.search(text + "\n" + args.component):
         raise ValueError("Remove private details, links, credentials and identifiers.")
+    security = args.kind == "security" or looks_like_security(text)
+    if security and (args.allow_ai or args.issue):
+        raise ValueError("Security reports cannot use --allow-ai or --issue.")
     if args.allow_ai and (args.issue or args.reply):
         raise ValueError("AI review is available only for a new report.")
     policy = client.list_reports(
-        view="issues", issue_id=args.issue, report_id=args.reply
+        view="mine" if security else "issues", issue_id=args.issue, report_id=args.reply
     )
     if policy.agent_policy == "never":
         raise ValueError("The user has disabled agent reports.")
@@ -463,10 +473,16 @@ def _report(args: argparse.Namespace, client: StudioClient) -> dict[str, Any]:
     body: dict[str, Any] = {"body": text.strip()}
     if args.reply:
         body["report_id"] = args.reply
+        if security:
+            body["kind"] = "security"
     elif args.issue:
         body["issue_id"] = args.issue
     else:
-        body.update(kind=args.kind, component=args.component, allow_ai=args.allow_ai)
+        body.update(
+            kind="security" if security else args.kind,
+            component=args.component,
+            allow_ai=args.allow_ai,
+        )
     me = client.read_me()
     scope = [client.api_url, me["workspace_id"], me["user"]["id"], policy.agent_policy]
     preview = hashlib.sha256(

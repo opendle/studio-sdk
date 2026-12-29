@@ -4,7 +4,7 @@ title: "[bug] "
 body:
   - type: markdown
     attributes:
-      value: Search the open issues first, and add your case there if one fits. Small problems are welcome. This report is public. Omit private data, logs, account identifiers, credentials, links and attachments. Report a security problem at https://scenes.run/contact/ instead.
+      value: Search the open issues first, and add your case there if one fits. Small problems are welcome. This report is public. Omit private data, logs, account identifiers, credentials, links and attachments. For security problems, choose Security at https://app.scenes.run/reports and send a private report.
   - type: dropdown
     id: component
     attributes:

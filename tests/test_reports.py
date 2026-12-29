@@ -1,5 +1,6 @@
 """Private product reports use the authenticated client, never GitHub."""
 
+import io
 import json
 
 import httpx
@@ -48,7 +49,7 @@ def service(monkeypatch):
             json={
                 "id": "report-1",
                 "token_name": "agent",
-                "kind": "bug",
+                "kind": body.get("kind", "bug"),
                 "body": body.get("body"),
                 "component": "Upload",
                 "diagnostics": {},
@@ -117,6 +118,15 @@ def test_preview_is_bound_to_content_workspace_and_permission(service, capsys):
     ("args", "expected"),
     [
         (
+            ["--kind", "security", "--reply", "report-1", "--body", "Still happening."],
+            {
+                "report_id": "report-1",
+                "kind": "security",
+                "body": "Still happening.",
+                "confirmed": False,
+            },
+        ),
+        (
             ["--issue", "issue-1"],
             {"issue_id": "issue-1", "body": "", "confirmed": False},
         ),
@@ -152,9 +162,45 @@ def test_follow_reply_and_opt_in(service, capsys, args, expected):
 
 
 @pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        (["--kind", "security"], "A private file appeared in another workspace."),
+        ([], "I noticed a security issue with sharing."),
+    ],
+)
+def test_security_report_skips_search_and_ai(
+    service, capsys, monkeypatch, options, message
+):
+    command = ["report", *options, "--body", "-"]
+    monkeypatch.setattr("sys.stdin", io.StringIO(message))
+    assert run(command) == 0
+    preview = json.loads(capsys.readouterr().out)
+    assert not service["posts"]
+    assert preview["report"]["kind"] == "security"
+    monkeypatch.setattr("sys.stdin", io.StringIO(message))
+    assert run([*command, "--send", preview["preview_id"]]) == 0
+    assert all(q == {"view": "mine"} for q in service["queries"])
+    assert service["posts"] == [
+        {
+            "body": message,
+            "kind": "security",
+            "component": "",
+            "allow_ai": False,
+            "confirmed": True,
+        }
+    ]
+    assert json.loads(capsys.readouterr().out)["kind"] == "security"
+
+
+@pytest.mark.parametrize(
     "cmd",
     [
         ["reports", "--search", "token=example"],
+        ["reports", "--search", "security breach"],
+        ["report", "--kind", "security", "--body", "Sensitive report", "--allow-ai"],
+        ["report", "--kind", "security", "--issue", "issue-1"],
+        ["report", "--issue", "issue-1", "--body", "Security flaw in the account menu"],
+        ["report", "--kind", "security", "--body", "Bearer fictional"],
         ["report", "--body", "Bearer fictional"],
         ["report", "--issue", "issue-1", "--allow-ai"],
         ["report", "--body", "x" * 3001],

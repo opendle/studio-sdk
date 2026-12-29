@@ -2135,8 +2135,9 @@ class ProductReport(_Model):
     created_at: datetime
     diagnostics: ReportDiagnosticsOut
     id: str
+    image_ids: list[str] | None = None
     issue: ProductIssue | None
-    kind: Literal["bug", "feature", "improvement", "question"]
+    kind: Literal["bug", "feature", "improvement", "question", "security"]
     replies: list[ReportReply]
     status: Literal[
         "new", "reviewing", "planned", "in_progress", "fixed", "answered", "declined"
@@ -2998,6 +2999,7 @@ class ReportReply(_Model):
     body_: str = Field(alias="body")
     created_at: datetime
     id: str
+    image_ids: list[str] | None = None
     staff: bool
 
 
@@ -3687,7 +3689,7 @@ class SubmitReportRequest(_Request):
     diagnostics: ReportDiagnostics | None = None
     doc_id: Annotated[str, Field(max_length=120)] | None = None
     issue_id: Annotated[str, Field(max_length=64)] | None = None
-    kind: Literal["bug", "feature", "improvement", "question"] = "bug"
+    kind: Literal["bug", "feature", "improvement", "question", "security"] = "bug"
     report_id: Annotated[str, Field(max_length=64)] | None = None
 
 

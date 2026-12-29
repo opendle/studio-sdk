@@ -10,6 +10,7 @@ import platform
 import re
 import subprocess
 import sys
+import unicodedata
 from importlib.metadata import version
 from typing import Any
 from urllib.parse import urlencode
@@ -39,6 +40,14 @@ SENSITIVE = re.compile(
     # Studio session and API secrets use 32 random bytes encoded as URL-safe text.
     r"|[a-z0-9_-]{43,}"
     r"|[\w.+-]+@[\w.-]+\.[a-z]{2,}|!\[|<img\b|[\x00-\x08\x0b-\x1f\x7f])"
+)
+_SECURITY = re.compile(
+    r"\b(?:security (?:problem|report|issue|bug|incident|flaw|breach|concern)|"
+    r"vulnerab(?:le|ility|ilities)|data (?:leak|exposure|breach)|"
+    r"(?:authentication|auth|login) bypass|privilege escalation|"
+    r"cross.site scripting|sql injection|remote code execution|"
+    r"cve-\d+|xss|ssrf|csrf)\b",
+    re.IGNORECASE,
 )
 _COMMON = frozenset(
     [
@@ -76,6 +85,12 @@ _COMMON = frozenset(
     ]
 )
 _PAGES = 3
+
+
+def looks_like_security(text: str) -> bool:
+    """Catch obvious security disclosures before a search or public preview."""
+    normalized = " ".join(unicodedata.normalize("NFKC", text).split())
+    return bool(_SECURITY.search(normalized))
 
 
 def add_parser(sub: Any) -> None:
@@ -220,8 +235,16 @@ def _post(path: str, payload: dict[str, str]) -> str:
 def report(args: argparse.Namespace) -> dict[str, Any]:
     """Preview a report, or publish exactly the previewed text."""
     if args.search:
+        if looks_like_security(args.search):
+            raise ValueError(
+                "Skip GitHub search. Use studio report --kind security --body -."
+            )
         return {"similar": similar(args.search)}
     body = (sys.stdin.read() if args.body == "-" else args.body or "").strip()
+    if looks_like_security((args.title or "") + "\n" + body):
+        raise ValueError(
+            "Report security problems privately with studio report --kind security --body -."
+        )
     if not body or len(body) > 6000:
         raise ValueError("Give a body of 1 to 6000 characters.")
     body += (
