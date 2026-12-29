@@ -35,7 +35,7 @@ def issues(monkeypatch):
         row |= {"comments": 0, "html_url": f"https://example.org/{row['number']}"}
 
     def get(url, **_):
-        assert url == "https://api.github.com/repos/opendle/studio-sdk/issues"
+        assert url == "https://api.github.com/repos/scenes-run/scenes-sdk/issues"
         return httpx.Response(200, json=rows, request=httpx.Request("GET", url))
 
     monkeypatch.setattr(httpx, "get", get)
@@ -60,7 +60,7 @@ def test_join_an_issue(monkeypatch, capsys):
     preview = json.loads(capsys.readouterr().out)
     assert run([*join, "--publish", preview["preview_id"]]) == 0
     args, payload = posted[0]
-    assert "repos/opendle/studio-sdk/issues/7/comments" in args
+    assert "repos/scenes-run/scenes-sdk/issues/7/comments" in args
     assert payload == {"body": preview["body"]}
     # The preview of one issue does not publish to another.
     join[2] = "8"
@@ -84,11 +84,11 @@ def test_preview_and_publish(monkeypatch, capsys):
 
     def github(args, *, input, env, **kwargs):
         assert args[:2] == ["gh", "api"]
-        assert "repos/opendle/studio-sdk/issues" in args
+        assert "repos/scenes-run/scenes-sdk/issues" in args
         assert "STUDIO_API_TOKEN" not in env
         calls.append(json.loads(input))
         return subprocess.CompletedProcess(
-            args, 0, stdout="https://github.com/opendle/studio-sdk/issues/1\n"
+            args, 0, stdout="https://github.com/scenes-run/scenes-sdk/issues/1\n"
         )
 
     monkeypatch.setenv("STUDIO_API_TOKEN", "fictional")

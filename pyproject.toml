@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "opendle-studio-sdk"
-version = "0.8.0"
+version = "0.8.1"
 description = "Python client, CLI and agent skills for Scenes.run"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -14,8 +14,8 @@ dependencies = ["httpx>=0.28,<1", "pydantic>=2.11,<3"]
 
 [project.urls]
 Documentation = "https://scenes.run/docs/sdk/"
-Repository = "https://github.com/opendle/studio-sdk"
-Issues = "https://github.com/opendle/studio-sdk/issues"
+Repository = "https://github.com/scenes-run/scenes-sdk"
+Issues = "https://github.com/scenes-run/scenes-sdk/issues"
 
 [project.scripts]
 studio = "studio_sdk.cli:main"

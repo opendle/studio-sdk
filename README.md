@@ -15,7 +15,7 @@ Paste this into Claude Code, Codex, Cursor or another agent that can run command
 You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```sh
-uv tool install 'git+https://github.com/opendle/studio-sdk@stable'
+uv tool install 'git+https://github.com/scenes-run/scenes-sdk@stable'
 studio login
 studio whoami
 ```
@@ -29,7 +29,7 @@ The [command reference](https://scenes.run/docs/sdk/) lists the commands.
 ## Python
 
 ```sh
-uv add 'opendle-studio-sdk @ git+https://github.com/opendle/studio-sdk@stable'
+uv add 'opendle-studio-sdk @ git+https://github.com/scenes-run/scenes-sdk@stable'
 ```
 
 ```python
@@ -62,7 +62,7 @@ with StudioClient.from_env() as studio:
 
 Search the documentation and known issues with `studio reports --search 'upload stops'`. Use `studio report --body 'An upload stops at 70 percent. Retrying works.'` to preview a private report. Review it before repeating with `--send PREVIEW_ID`. Run `studio reports` to check for replies. The [reporting guide](https://scenes.run/docs/feedback/) explains agent permissions and how to follow an issue.
 
-Use `studio feedback` only when you want to post on the [public GitHub board](https://github.com/opendle/studio-sdk/issues).
+Use `studio feedback` only when you want to post on the [public GitHub board](https://github.com/scenes-run/scenes-sdk/issues).
 
 For a security problem, skip search and select **Security** in [Reports](https://app.scenes.run/reports) or use `studio report --kind security --body -`. These reports stay private and skip matching, AI review and GitHub.
 

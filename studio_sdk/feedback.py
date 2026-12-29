@@ -17,7 +17,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-REPOSITORY = "opendle/studio-sdk"
+REPOSITORY = "scenes-run/scenes-sdk"
 COMPONENTS = {
     "studio": "Scenes.run app",
     "sdk": "Python SDK or CLI",
@@ -29,7 +29,7 @@ COMPONENTS = {
 KINDS = ("bug", "feature", "improvement")
 # Public pages that a report can name.
 PUBLIC = re.compile(
-    r"https://(?:scenes\.run|github\.com/opendle/studio-sdk|app\.scenes\.run/settings)"
+    r"https://(?:scenes\.run|github\.com/scenes-run/scenes-sdk|app\.scenes\.run/settings)"
     r"(?:/[\w./#-]*+)?+(?!\.?[\w?&=%@:-])"
 )
 # A backstop for common copy/paste accidents. The agent still reads the text.

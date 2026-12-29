@@ -20,7 +20,7 @@ from typing import Any
 from studio_sdk import auth, install
 
 PACKAGE = "opendle-studio-sdk"
-REPOSITORY = "https://github.com/opendle/studio-sdk"
+REPOSITORY = "https://github.com/scenes-run/scenes-sdk"
 SOURCE = f"git+{REPOSITORY}@stable"
 _DAY_S = 86400
 
