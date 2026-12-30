@@ -11,7 +11,7 @@ Scenes.run holds the projects, shots, assets and reviews of films and videos. Yo
 
 1. Check the workspace and the capabilities with `studio_read_me` or `studio whoami`. If they do not match the task, tell the user.
 2. Find the project with `studio_search` or `studio projects`. Read it with `studio_read_project` or `studio context PROJECT`. Ask when more than one project matches.
-3. Continue with the skill for the task: `studio-production` (files and versions), `studio-assets`, `studio-timeline`, `studio-review`, `studio-generation`, `studio-release`.
+3. Continue with the skill for the task: `studio-recording` (scripts for ScenesRecorder and the prompter), `studio-production` (files and versions), `studio-assets`, `studio-timeline`, `studio-review`, `studio-generation`, `studio-release`.
 
 The MCP server and the `studio` command do the same work with the same rules. Use the command for large files and for waiting. `studio api get /projects` calls any route of the [API reference](https://scenes.run/docs/api-reference.md).
 

@@ -1642,7 +1642,7 @@ class Operations(BaseClient):
     def create_revision(
         self, project_id: str, body: CreateRevisionRequest | Mapping[str, Any]
     ) -> CreateRevisionResponse:
-        """Submit work for owner review with its recipe, approved references and optional files. Submitting timing, storyboard or board panel work for review rejects earlier pending versions of the same output. Retry the same body with the same `idempotency_key` to prevent duplicates.
+        """Submit work for owner review with its recipe, approved references and optional files. Submitting timing, storyboard or board panel work for review rejects earlier pending versions of the same output. Retry the same body with the same `idempotency_key` to prevent duplicates. For ScenesRecorder or the prompter, set `revision_kind` to `script` and put timed Markdown with `Say:` and `Show:` in `text_content`. See https://scenes.run/docs/recording-scripts.md for the format.
 
         `POST /api/v1/projects/{project_id}/revisions`
         """
