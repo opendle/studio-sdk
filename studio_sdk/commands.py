@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import math
-import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 from time import monotonic
@@ -20,7 +17,7 @@ from studio_sdk.client import (
     as_json,
     media_role_for,
 )
-from studio_sdk.feedback import SENSITIVE, looks_like_security
+from studio_sdk.console import emit
 from studio_sdk.models import CostIn, CreateRevisionRequest, RevisionFileIn
 
 MEDIA_ROLES = ("general", "music", "audio", "video", "image", "model_3d", "document")
@@ -37,11 +34,6 @@ REVISION_KINDS = (
     "cover",
     "thumbnail",
 )
-
-
-def emit(data: Any) -> None:
-    """Emit one JSON value on standard output."""
-    print(json.dumps(data, indent=2, ensure_ascii=False, default=str))
 
 
 def role_files(values: list[str]) -> list[tuple[FileRole, Path]]:
@@ -74,51 +66,6 @@ def add_cost_options(p: Any, *, usd_flag: str) -> None:
 
 def add_parsers(sub: Any) -> tuple[argparse.ArgumentParser, Any]:
     """Register common commands. Return submit and media for extensions."""
-    p = sub.add_parser(
-        "reports",
-        help="Read your private reports or find documentation and published issues.",
-    )
-    target = p.add_mutually_exclusive_group()
-    target.add_argument(
-        "--search",
-        metavar="KEYWORDS",
-        help="Use short, non-sensitive terms. Search terms go in the request URL.",
-    )
-    target.add_argument("--report", metavar="ID", help="Read one of your reports.")
-    target.add_argument("--issue", metavar="ID", help="Read a published issue.")
-    target.add_argument(
-        "--view", choices=("mine", "issues", "features"), default="mine"
-    )
-    p.add_argument("--offset", type=int, default=0)
-    p = sub.add_parser(
-        "report",
-        help="Preview a private report, follow a known issue or reply.",
-        description="Show a private Scenes.run report before sending. Keep project content, identifiers and credentials out.",
-    )
-    target = p.add_mutually_exclusive_group()
-    target.add_argument("--issue", metavar="ID", help="Follow this published issue.")
-    target.add_argument(
-        "--reply", metavar="ID", help="Add a private reply to a report."
-    )
-    p.add_argument(
-        "--kind",
-        choices=("bug", "feature", "improvement", "question", "security"),
-        default="bug",
-        help="Choose security to keep a report out of matching and AI review.",
-    )
-    p.add_argument("--component", default="", help="Affected feature or tool.")
-    p.add_argument("--body", default="", help="Description or reply, or - for stdin.")
-    p.add_argument(
-        "--allow-ai",
-        action="store_true",
-        help="Only with permission, let OpenAI review this redacted report.",
-    )
-    p.add_argument(
-        "--send",
-        metavar="PREVIEW_ID",
-        help="Send exactly the preview after obtaining the required approval.",
-    )
-
     p = sub.add_parser(
         "context", help="Summarize project feedback, reviews and timing."
     )
@@ -421,99 +368,9 @@ def _cmd_inbox(args: argparse.Namespace, client: StudioClient) -> int:
         cursor = page.next_cursor
 
 
-def _list_reports(args: argparse.Namespace, client: StudioClient) -> dict[str, Any]:
-    """Never copy a full report into a search URL."""
-    query = args.search
-    if query and looks_like_security(query):
-        raise ValueError(
-            "Skip search for security problems. Use studio report --kind security --body -."
-        )
-    if query is not None and (
-        not query.strip() or len(query) > 160 or SENSITIVE.search(query)
-    ):
-        raise ValueError("Search with short, non-sensitive keywords.")
-    return as_json(
-        client.list_reports(
-            view="search" if query else args.view,
-            q=query,
-            report_id=args.report,
-            issue_id=args.issue,
-            offset=args.offset,
-        )
-    )
-
-
-def _report(args: argparse.Namespace, client: StudioClient) -> dict[str, Any]:
-    """Bind a private send to the exact preview, destination and current policy."""
-    text = sys.stdin.read(3001) if args.body == "-" else args.body
-    if not text.strip() and not args.issue:
-        raise ValueError(
-            "Describe the problem with --body or follow an issue with --issue."
-        )
-    if len(text) > (2000 if args.reply else 3000) or len(args.component) > 80:
-        raise ValueError(
-            "Use up to 3,000 characters for reports, 2,000 for replies and 80 for the component."
-        )
-    if SENSITIVE.search(text + "\n" + args.component):
-        raise ValueError("Remove private details, links, credentials and identifiers.")
-    security = args.kind == "security" or looks_like_security(text)
-    if security and (args.allow_ai or args.issue):
-        raise ValueError("Security reports cannot use --allow-ai or --issue.")
-    if args.allow_ai and (args.issue or args.reply):
-        raise ValueError("AI review is available only for a new report.")
-    policy = client.list_reports(
-        view="mine" if security else "issues", issue_id=args.issue, report_id=args.reply
-    )
-    if policy.agent_policy == "never":
-        raise ValueError("The user has disabled agent reports.")
-    if args.allow_ai and not policy.ai_enabled:
-        raise ValueError(
-            "AI review is currently unavailable. Omit --allow-ai to report without it."
-        )
-    body: dict[str, Any] = {"body": text.strip()}
-    if args.reply:
-        body["report_id"] = args.reply
-        if security:
-            body["kind"] = "security"
-    elif args.issue:
-        body["issue_id"] = args.issue
-    else:
-        body.update(
-            kind="security" if security else args.kind,
-            component=args.component,
-            allow_ai=args.allow_ai,
-        )
-    me = client.read_me()
-    scope = [client.api_url, me["workspace_id"], me["user"]["id"], policy.agent_policy]
-    preview = hashlib.sha256(
-        json.dumps([scope, body], ensure_ascii=False).encode()
-    ).hexdigest()[:20]
-    ask = policy.agent_policy == "ask" or args.allow_ai
-    if args.send is None:
-        return {
-            "report": body,
-            "preview_id": preview,
-            "agent_policy": policy.agent_policy,
-            "next": (
-                "Show this exact report and get permission before using --send PREVIEW_ID."
-                if ask
-                else "Use --send PREVIEW_ID to send this private report."
-            ),
-        }
-    if args.send != preview:
-        raise ValueError(
-            "The report, destination or permission changed. Preview again."
-        )
-    return as_json(client.submit_report({**body, "confirmed": ask}))
-
-
 def run_shared(args: argparse.Namespace, client: StudioClient) -> int:
-    """Dispatch context, inbox, product reports and media commands."""
-    if args.cmd == "reports":
-        emit(_list_reports(args, client))
-    elif args.cmd == "report":
-        emit(_report(args, client))
-    elif args.cmd == "context":
+    """Dispatch the context, inbox and media commands."""
+    if args.cmd == "context":
         emit(_context(client, args.project))
     elif args.cmd == "inbox":
         return _cmd_inbox(args, client)

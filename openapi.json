@@ -2698,7 +2698,7 @@
             "type": "array"
           },
           "offload_video_transcodes": {
-            "description": "Private workers make playback and social copies when one is free. Studio makes the others.",
+            "description": "Allow paired workers to make playback and social video copies. Cloud only disables both.",
             "title": "Offload Video Transcodes",
             "type": "boolean"
           },
@@ -9080,6 +9080,71 @@
         "title": "LinkedVideoSummaryOut",
         "type": "object"
       },
+      "MacSupport": {
+        "description": "App information and the latest update check for this pairing.",
+        "properties": {
+          "blender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blender"
+          },
+          "build": {
+            "title": "Build",
+            "type": "integer"
+          },
+          "reported_at": {
+            "format": "date-time",
+            "title": "Reported At",
+            "type": "string"
+          },
+          "requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested At"
+          },
+          "update_state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "queued",
+                  "checking",
+                  "ready",
+                  "current",
+                  "failed",
+                  "installed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Update State"
+          }
+        },
+        "required": [
+          "build",
+          "blender",
+          "reported_at",
+          "update_state",
+          "requested_at"
+        ],
+        "title": "MacSupport",
+        "type": "object"
+      },
       "MachineCatalog": {
         "description": "The state machines of Studio, in group order.",
         "properties": {
@@ -9353,6 +9418,17 @@
             "title": "Capability Roles",
             "type": "object"
           },
+          "inspection_workspace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkspaceSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The read-only workspace of this browser inspection, separate from memberships."
+          },
           "platform_admin": {
             "default": false,
             "description": "The browser user has a separate operator role.",
@@ -9467,6 +9543,12 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "report_emails": {
+            "default": true,
+            "description": "The user gets emails about their product reports.",
+            "title": "Report Emails",
+            "type": "boolean"
           }
         },
         "required": [
@@ -10581,61 +10663,6 @@
         "title": "PopsterChannelOut",
         "type": "object"
       },
-      "PrivateAssetContext": {
-        "additionalProperties": true,
-        "description": "An asset or item visible in the reporting workspace.",
-        "properties": {
-          "asset_id": {
-            "title": "Asset Id",
-            "type": "string"
-          },
-          "asset_name": {
-            "title": "Asset Name",
-            "type": "string"
-          },
-          "item_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Item Id"
-          },
-          "item_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Item Label"
-          },
-          "thumbnail_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Thumbnail Url"
-          }
-        },
-        "required": [
-          "asset_id",
-          "asset_name",
-          "item_id",
-          "item_label"
-        ],
-        "title": "PrivateAssetContext",
-        "type": "object"
-      },
       "PrivateDeviceOut": {
         "additionalProperties": true,
         "description": "A GPU or the CPU of a private machine, with the jobs that it runs.",
@@ -10650,10 +10677,6 @@
               }
             ],
             "title": "Cores"
-          },
-          "drained": {
-            "title": "Drained",
-            "type": "boolean"
           },
           "features": {
             "items": {
@@ -10719,42 +10742,18 @@
           "id",
           "kind",
           "features",
-          "drained",
           "jobs"
         ],
         "title": "PrivateDeviceOut",
         "type": "object"
       },
       "PrivateJobOut": {
-        "additionalProperties": false,
-        "description": "One running job of a private machine. `unknown` has no public details.",
+        "additionalProperties": true,
+        "description": "The running job of a private machine.",
         "properties": {
-          "at_s": {
-            "anyOf": [
-              {
-                "maximum": 99999.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Where a browser capture starts.",
-            "title": "At S"
-          },
           "attempt": {
-            "anyOf": [
-              {
-                "maximum": 10.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Attempt"
+            "title": "Attempt",
+            "type": "integer"
           },
           "context": {
             "anyOf": [
@@ -10762,19 +10761,13 @@
                 "$ref": "#/components/schemas/PrivateWorkerContext"
               },
               {
-                "$ref": "#/components/schemas/PrivateAssetContext"
-              },
-              {
                 "type": "null"
               }
-            ],
-            "title": "Context"
+            ]
           },
           "end": {
             "anyOf": [
               {
-                "maximum": 1048574.0,
-                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -10783,24 +10776,9 @@
             ],
             "title": "End"
           },
-          "file": {
-            "anyOf": [
-              {
-                "pattern": "^[^\\x00-\\x1f\\x7f]{1,200}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The input's display name, such as `S14/scene.blend`.",
-            "title": "File"
-          },
           "frame": {
             "anyOf": [
               {
-                "maximum": 1048574.0,
-                "minimum": 0.0,
                 "type": "integer"
               },
               {
@@ -10809,123 +10787,47 @@
             ],
             "title": "Frame"
           },
-          "height": {
-            "anyOf": [
-              {
-                "maximum": 99999.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Height"
-          },
           "kind": {
-            "anyOf": [
-              {
-                "enum": [
-                  "blender",
-                  "browser",
-                  "transcode",
-                  "studio-playback",
-                  "studio-social",
-                  "stems",
-                  "demucs",
-                  "transcribe",
-                  "align",
-                  "matte_depth",
-                  "script-browser",
-                  "script-blender",
-                  "script-cuda",
-                  "custom"
-                ],
-                "type": "string"
-              },
-              {
-                "const": "unknown",
-                "type": "string"
-              }
+            "enum": [
+              "blender",
+              "browser",
+              "transcode",
+              "studio-playback",
+              "studio-social",
+              "stems",
+              "demucs",
+              "transcribe",
+              "align",
+              "matte_depth"
             ],
-            "title": "Kind"
+            "title": "Kind",
+            "type": "string"
           },
           "progress": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PrivateProgressOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "purpose": {
-            "anyOf": [
-              {
-                "enum": [
-                  "lyrics",
-                  "vfx",
-                  "scene",
-                  "guide",
-                  "camera",
-                  "inspect",
-                  "model",
-                  "audio"
-                ],
-                "type": "string"
+                "type": "number"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Purpose"
-          },
-          "script": {
-            "anyOf": [
-              {
-                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,95}\\.py$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Script"
-          },
-          "slot": {
-            "title": "Slot",
-            "type": "string"
+            "description": "Part of the frames or video done, from 0 to 1.",
+            "title": "Progress"
           },
           "started_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Started At"
-          },
-          "width": {
-            "anyOf": [
-              {
-                "maximum": 99999.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Width"
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
           }
         },
         "required": [
-          "slot",
-          "kind"
+          "kind",
+          "frame",
+          "end",
+          "started_at",
+          "attempt",
+          "progress"
         ],
         "title": "PrivateJobOut",
         "type": "object"
@@ -10942,6 +10844,7 @@
             "type": "array"
           },
           "drained": {
+            "description": "It is paused in Studio.",
             "title": "Drained",
             "type": "boolean"
           },
@@ -10977,23 +10880,23 @@
             "title": "Local Pause"
           },
           "machine_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Machine Id"
+            "title": "Machine Id",
+            "type": "string"
           },
           "online": {
             "title": "Online",
+            "type": "boolean"
+          },
+          "update_required": {
+            "default": false,
+            "description": "It takes no new work until it is updated.",
+            "title": "Update Required",
             "type": "boolean"
           }
         },
         "required": [
           "id",
+          "machine_id",
           "online",
           "drained",
           "last_seen_at",
@@ -11002,97 +10905,9 @@
         "title": "PrivateMachineOut",
         "type": "object"
       },
-      "PrivateProgressOut": {
-        "additionalProperties": false,
-        "description": "The last reported progress of a running job.",
-        "properties": {
-          "fraction": {
-            "anyOf": [
-              {
-                "maximum": 1.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Part of the frames or video done.",
-            "title": "Fraction"
-          },
-          "frame": {
-            "anyOf": [
-              {
-                "maximum": 1048574.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The frame in progress. Null while Blender loads the scene.",
-            "title": "Frame"
-          },
-          "frame_started_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Frame Started At"
-          },
-          "last_s": {
-            "anyOf": [
-              {
-                "maximum": 1000000000.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Seconds of the last finished frame.",
-            "title": "Last S"
-          },
-          "mean_s": {
-            "anyOf": [
-              {
-                "maximum": 1000000000.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Mean seconds of a finished frame.",
-            "title": "Mean S"
-          },
-          "stage": {
-            "enum": [
-              "download",
-              "compute",
-              "upload"
-            ],
-            "title": "Stage",
-            "type": "string"
-          }
-        },
-        "required": [
-          "stage"
-        ],
-        "title": "PrivateProgressOut",
-        "type": "object"
-      },
       "PrivateWorkerContext": {
         "additionalProperties": true,
-        "description": "Workspace-verified destination for the current operation.",
+        "description": "What a job of a private machine works on.",
         "properties": {
           "project_id": {
             "title": "Project Id",
@@ -11293,7 +11108,7 @@
         "type": "object"
       },
       "ProductReport": {
-        "description": "One private report, with public issue details only after publication.",
+        "description": "One private report, with public issue details only after publication.\n\n`history` starts with the status of the new report. `unread` tells that the\nteam has news that the member did not open. `outcome` is the answer of the\nmember to the last fix or answer.",
         "properties": {
           "body": {
             "title": "Body",
@@ -11310,6 +11125,13 @@
           },
           "diagnostics": {
             "$ref": "#/components/schemas/ReportDiagnosticsOut"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ReportStatusChange"
+            },
+            "title": "History",
+            "type": "array"
           },
           "id": {
             "title": "Id",
@@ -11342,6 +11164,21 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solved",
+                  "not_solved"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
           },
           "replies": {
             "items": {
@@ -11384,6 +11221,10 @@
             ],
             "title": "Token Name"
           },
+          "unread": {
+            "title": "Unread",
+            "type": "boolean"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -11400,6 +11241,9 @@
           "created_at",
           "updated_at",
           "status",
+          "history",
+          "unread",
+          "outcome",
           "issue",
           "replies",
           "suggestion"
@@ -15719,7 +15563,7 @@
         "type": "object"
       },
       "ReportListResponse": {
-        "description": "One page of a member's reports or the public issue board.",
+        "description": "One page of a member's reports or the public issue board.\n\n`unread` counts all reports of the member with news. Without a\n`github_repository`, the product has no public board on GitHub.",
         "properties": {
           "agent_policy": {
             "enum": [
@@ -15741,6 +15585,17 @@
             "title": "Docs",
             "type": "array"
           },
+          "github_repository": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github Repository"
+          },
           "issues": {
             "items": {
               "$ref": "#/components/schemas/ProductIssue"
@@ -15758,6 +15613,10 @@
             },
             "title": "Reports",
             "type": "array"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
           }
         },
         "required": [
@@ -15765,8 +15624,10 @@
           "issues",
           "docs",
           "more",
+          "unread",
           "agent_policy",
-          "ai_enabled"
+          "ai_enabled",
+          "github_repository"
         ],
         "title": "ReportListResponse",
         "type": "object"
@@ -15806,6 +15667,35 @@
           "created_at"
         ],
         "title": "ReportReply",
+        "type": "object"
+      },
+      "ReportStatusChange": {
+        "description": "A status that the reporter could see, and its time.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "new",
+              "reviewing",
+              "planned",
+              "in_progress",
+              "fixed",
+              "answered",
+              "declined"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "created_at"
+        ],
+        "title": "ReportStatusChange",
         "type": "object"
       },
       "ResolveAssetsResponse": {
@@ -19161,7 +19051,7 @@
         "properties": {
           "allow_ai": {
             "default": false,
-            "description": "Allow OpenAI to review the redacted text. Requires the user's permission.",
+            "description": "Agent only. Allow OpenAI to review the text. Requires the user's permission.",
             "title": "Allow Ai",
             "type": "boolean"
           },
@@ -23550,6 +23440,12 @@
             "title": "Hardware",
             "type": "object"
           },
+          "has_log": {
+            "default": false,
+            "description": "This worker reported diagnostics in the last seven days.",
+            "title": "Has Log",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -23592,6 +23488,16 @@
             ],
             "title": "Local Pause"
           },
+          "mac_support": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MacSupport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -23633,6 +23539,24 @@
               }
             ],
             "title": "Ram Mib"
+          },
+          "update_required": {
+            "default": false,
+            "description": "It takes no new work until it is updated.",
+            "title": "Update Required",
+            "type": "boolean"
+          },
+          "worker_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version in the last report. An older worker sends none.",
+            "title": "Worker Version"
           }
         },
         "required": [

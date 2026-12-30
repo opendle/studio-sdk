@@ -32,9 +32,9 @@ from studio_sdk.client import (
     MediaRole,
     StudioClient,
     as_json,
-    sha256_file,
 )
 from studio_sdk.models import EnqueueResponse, GpuTaskOut
+from studio_sdk.transfer import sha256_file
 
 ENDED = frozenset({"completed", "failed", "cancelled", "unconfirmed"})
 _QUEUE = "/api/v1/gpu/queue"

@@ -1684,6 +1684,18 @@ class LinkedVideoSummaryOut(_Model):
     version_number: int
 
 
+class MacSupport(_Model):
+    """App information and the latest update check for this pairing."""
+
+    blender: str | None
+    build: int
+    reported_at: datetime
+    requested_at: datetime | None
+    update_state: (
+        Literal["queued", "checking", "ready", "current", "failed", "installed"] | None
+    )
+
+
 class MachineCatalog(_Model):
     """The state machines of Studio, in group order."""
 
@@ -1744,6 +1756,7 @@ class MeResponse(_Model):
         ]
     ]
     capability_roles: dict[str, Literal["reader", "writer", "admin"]]
+    inspection_workspace: WorkspaceSummaryOut | None = None
     platform_admin: bool = False
     restricted: bool = False
     role: Literal["reader", "writer", "admin"]
@@ -1762,6 +1775,7 @@ class MeUserOut(_Model):
     email: str | None
     id: str
     name: str
+    report_emails: bool = True
 
 
 class MediaFrameOut(_Model):
@@ -2007,21 +2021,10 @@ class PopsterChannelOut(_Model):
     tags: list[str] = []
 
 
-class PrivateAssetContext(_Model):
-    """An asset or item visible in the reporting workspace."""
-
-    asset_id: str
-    asset_name: str
-    item_id: str | None
-    item_label: str | None
-    thumbnail_url: str | None = None
-
-
 class PrivateDeviceOut(_Model):
     """A GPU or the CPU of a private machine, with the jobs that it runs."""
 
     cores: int | None = None
-    drained: bool
     features: list[str]
     id: str
     jobs: list[PrivateJobOut]
@@ -2032,15 +2035,12 @@ class PrivateDeviceOut(_Model):
 
 
 class PrivateJobOut(_Model):
-    """One running job of a private machine. `unknown` has no public details."""
+    """The running job of a private machine."""
 
-    at_s: float | None = None
-    attempt: int | None = None
-    context: PrivateWorkerContext | PrivateAssetContext | None = None
-    end: int | None = None
-    file: str | None = None
-    frame: int | None = None
-    height: int | None = None
+    attempt: int
+    context: PrivateWorkerContext | None = None
+    end: int | None
+    frame: int | None
     kind: Literal[
         "blender",
         "browser",
@@ -2052,23 +2052,9 @@ class PrivateJobOut(_Model):
         "transcribe",
         "align",
         "matte_depth",
-        "script-browser",
-        "script-blender",
-        "script-cuda",
-        "custom",
-        "unknown",
     ]
-    progress: PrivateProgressOut | None = None
-    purpose: (
-        Literal[
-            "lyrics", "vfx", "scene", "guide", "camera", "inspect", "model", "audio"
-        ]
-        | None
-    ) = None
-    script: str | None = None
-    slot: str
-    started_at: datetime | None = None
-    width: int | None = None
+    progress: float | None
+    started_at: datetime
 
 
 class PrivateMachineOut(_Model):
@@ -2079,23 +2065,13 @@ class PrivateMachineOut(_Model):
     id: str
     last_seen_at: datetime | None
     local_pause: Literal["battery", "manual"] | None = None
-    machine_id: str | None = None
+    machine_id: str
     online: bool
-
-
-class PrivateProgressOut(_Model):
-    """The last reported progress of a running job."""
-
-    fraction: float | None = None
-    frame: int | None = None
-    frame_started_at: datetime | None = None
-    last_s: float | None = None
-    mean_s: float | None = None
-    stage: Literal["download", "compute", "upload"]
+    update_required: bool = False
 
 
 class PrivateWorkerContext(_Model):
-    """Workspace-verified destination for the current operation."""
+    """What a job of a private machine works on."""
 
     project_id: str
     project_title: str
@@ -2128,22 +2104,30 @@ class ProductIssue(_Model):
 
 
 class ProductReport(_Model):
-    """One private report, with public issue details only after publication."""
+    """One private report, with public issue details only after publication.
+
+    `history` starts with the status of the new report. `unread` tells that the
+    team has news that the member did not open. `outcome` is the answer of the
+    member to the last fix or answer.
+    """
 
     body_: str = Field(alias="body")
     component: str
     created_at: datetime
     diagnostics: ReportDiagnosticsOut
+    history: list[ReportStatusChange]
     id: str
     image_ids: list[str] | None = None
     issue: ProductIssue | None
     kind: Literal["bug", "feature", "improvement", "question", "security"]
+    outcome: Literal["solved", "not_solved"] | None
     replies: list[ReportReply]
     status: Literal[
         "new", "reviewing", "planned", "in_progress", "fixed", "answered", "declined"
     ]
     suggestion: ReportDoc | None
     token_name: str | None
+    unread: bool
     updated_at: datetime
 
 
@@ -2983,14 +2967,20 @@ class ReportDoc(_Model):
 
 
 class ReportListResponse(_Model):
-    """One page of a member's reports or the public issue board."""
+    """One page of a member's reports or the public issue board.
+
+    `unread` counts all reports of the member with news. Without a
+    `github_repository`, the product has no public board on GitHub.
+    """
 
     agent_policy: Literal["always", "ask", "never"]
     ai_enabled: bool
     docs: list[ReportDoc]
+    github_repository: str | None
     issues: list[ProductIssue]
     more: bool
     reports: list[ProductReport]
+    unread: int
 
 
 class ReportReply(_Model):
@@ -3001,6 +2991,15 @@ class ReportReply(_Model):
     id: str
     image_ids: list[str] | None = None
     staff: bool
+
+
+class ReportStatusChange(_Model):
+    """A status that the reporter could see, and its time."""
+
+    created_at: datetime
+    status: Literal[
+        "new", "reviewing", "planned", "in_progress", "fixed", "answered", "declined"
+    ]
 
 
 class ResolveAssetsResponse(_Model):
@@ -4460,17 +4459,21 @@ class WorkerOut(_Model):
     enabled: list[str]
     features: list[str]
     hardware: dict[str, Any]
+    has_log: bool = False
     id: str
     idle_only: bool
     incompatible_tasks: dict[str, str]
     last_seen_at: datetime | None
     local_pause: Literal["battery", "manual"] | None
+    mac_support: MacSupport | None = None
     name: str
     online: bool
     options: list[WorkerOptionOut]
     paused: bool
     problem: str | None
     ram_mib: int | None
+    update_required: bool = False
+    worker_version: int | None = None
 
 
 class WorkspaceSummaryOut(_Model):
@@ -4605,6 +4608,7 @@ __all__ = [
     "LinkedAssetItemOut",
     "LinkedAssetOut",
     "LinkedVideoSummaryOut",
+    "MacSupport",
     "MachineCatalog",
     "MachineCatalogEntry",
     "MadeWithOut",
@@ -4633,11 +4637,9 @@ __all__ = [
     "PlanReleaseResponse",
     "PopsterChannelListResponse",
     "PopsterChannelOut",
-    "PrivateAssetContext",
     "PrivateDeviceOut",
     "PrivateJobOut",
     "PrivateMachineOut",
-    "PrivateProgressOut",
     "PrivateWorkerContext",
     "ProductIssue",
     "ProductReport",
@@ -4707,6 +4709,7 @@ __all__ = [
     "ReportDoc",
     "ReportListResponse",
     "ReportReply",
+    "ReportStatusChange",
     "ResolveAssetsResponse",
     "ResolveFeedbackRequest",
     "ResolvedBindingOut",

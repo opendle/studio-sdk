@@ -1,3 +1,4 @@
+# Generated from opendle-lib, src/opendle/sdk/runtime. Do not edit this copy.
 """Install the agent skills into a project, and set up a working folder."""
 
 from __future__ import annotations
@@ -5,50 +6,28 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
-from importlib.metadata import version
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, cast
 
-from studio_sdk.auth import read_json
+from .auth import read_json
+from .product import PRODUCT
 
 SKILLS = Path(__file__).with_name("skills")
-MANIFEST = ".studio-sdk.json"
-START = "<!-- scenes.run:start -->"
-END = "<!-- scenes.run:end -->"
+MANIFEST = PRODUCT.manifest
+START = f"<!-- {PRODUCT.marker}:start -->"
+END = f"<!-- {PRODUCT.marker}:end -->"
 
+_OWNER = (
+    f"This block belongs to the `{PRODUCT.command}` command, which updates it. "
+    "Write outside it."
+)
 GUIDE = f"""{START}
-## Scenes.run
+## {PRODUCT.name}
 
-This block belongs to the `studio` command, which updates it. Write outside it.
+{_OWNER}
 
-- This folder is for films and videos in Scenes.run: https://app.scenes.run.
-  Documentation for agents: https://scenes.run/llms.txt
-- Read the `studio` skill in `.agents/skills` before you work in Scenes.run.
-  Use the `studio` MCP server for projects, shots, assets and reviews, and the
-  `studio` command for files, waiting and setup. `studio doctor` finds problems.
-- Keep the local files of a project in `projects/<project slug>/`. Submit work
-  to Scenes.run for review: the user decides there, not from local files.
-- Only the user approves work, spends money, deletes and publishes.
-- When something in Scenes.run fails, confuses you, needs a workaround or is
-  missing, report it with the `studio-feedback` skill, also when it is small.
-- When the user corrects you or a task repeats, save the rule below this block
-  or as a skill in `.agents/skills/<name>/SKILL.md`.
+{PRODUCT.guide.strip()}
 {END}"""
-
-NOTES = """
-
-## The user and their work
-
-Not filled in yet. Ask, then replace this line.
-
-## Tools
-
-Not filled in yet. Name each tool, its command and its skill. No credentials.
-
-## Permissions
-
-- Public GitHub issues about Scenes.run: ask each time
-"""
 
 
 class Installed(NamedTuple):
@@ -66,7 +45,7 @@ def _manifest(root: Path) -> tuple[str | None, dict[str, str]]:
     """Return the version and the skill hashes of the last installation."""
     data = read_json(root / ".agents" / MANIFEST)
     if isinstance(skills := data.get("skills"), dict):
-        return data.get("version"), skills
+        return data.get("version"), cast("dict[str, str]", skills)
     return None, data
 
 
@@ -77,16 +56,18 @@ def install(project: Path) -> Installed:
     folder = agents / "skills"
     manifest = agents / MANIFEST
     if any(path.is_symlink() for path in (agents, folder, manifest)):
-        raise ValueError("Choose a project with a local .agents directory.")
+        msg = "Choose a project with a local .agents directory."
+        raise ValueError(msg)
     _, old = _manifest(root)
     shipped = {
         source.parent.name: source.read_bytes()
-        for source in sorted(SKILLS.glob("studio*/SKILL.md"))
+        for source in sorted(SKILLS.glob(f"{PRODUCT.command}*/SKILL.md"))
     }
     if not shipped:
-        raise ValueError("The installed package has no Studio skills.")
+        msg = f"The installed package has no {PRODUCT.name} skills."
+        raise ValueError(msg)
     hashes: dict[str, str] = {}
-    kept = []
+    kept: list[str] = []
     for name in sorted({*shipped, *old}):
         target = folder / name / "SKILL.md"
         content = shipped.get(name)
@@ -108,27 +89,30 @@ def install(project: Path) -> Installed:
             target.unlink()
             with contextlib.suppress(OSError):
                 target.parent.rmdir()
-    data: dict[str, Any] = {"version": version("opendle-studio-sdk"), "skills": hashes}
+    data = {"version": PRODUCT.version, "skills": hashes}
     manifest.write_text(json.dumps(data, indent=2) + "\n", "utf-8")
     return Installed([name for name in shipped if name not in kept], kept)
 
 
-def _write_guide(root: Path) -> bool:
+def _write_guide(root: Path) -> None:
     """Put the current block into AGENTS.md and leave all other text alone."""
     path = root / "AGENTS.md"
     if not path.exists():
-        path.write_text(f"# {root.name}\n\n{GUIDE}{NOTES}", "utf-8")
-        return True
+        path.write_text(f"# {root.name}\n\n{GUIDE}{PRODUCT.notes}", "utf-8")
+        return
     text = path.read_text("utf-8")
     before, start, rest = text.partition(START)
     _, end, after = rest.partition(END)
     if start and not end:
         msg = f"{path} has {START} without {END}. Repair the block."
         raise ValueError(msg)
-    new = f"{before}{GUIDE}{after}" if start else f"{text.rstrip()}\n\n{GUIDE}{NOTES}"
+    new = (
+        f"{before}{GUIDE}{after}"
+        if start
+        else f"{text.rstrip()}\n\n{GUIDE}{PRODUCT.notes}"
+    )
     if new != text:
         path.write_text(new, "utf-8")
-    return new != text
 
 
 def _link_claude(root: Path) -> str | None:
@@ -152,14 +136,16 @@ def setup(folder: Path) -> dict[str, Any]:
     """Make or repair a working folder. A second run changes only what is old."""
     root = folder.expanduser().resolve()
     if root == Path.home().resolve():
-        raise ValueError("Choose a folder of its own, not the home folder.")
-    (root / "projects").mkdir(parents=True, exist_ok=True)
+        msg = "Choose a folder of its own, not the home folder."
+        raise ValueError(msg)
+    for path in (root, *(root / name for name in PRODUCT.folders)):
+        path.mkdir(parents=True, exist_ok=True)
     installed = install(root)
     _write_guide(root)
     todo = [step] if (step := _link_claude(root)) else []
     ignore = root / ".gitignore"
     if not ignore.exists():
-        ignore.write_text(".env*\nprojects/*/output/\n", "utf-8")
+        ignore.write_text(PRODUCT.ignore, "utf-8")
     return {
         "folder": str(root),
         "skills": installed.skills,
@@ -182,7 +168,7 @@ def find_folder(start: Path) -> Path | None:
 
 def is_current(root: Path) -> bool:
     """Tell whether this version of the package wrote the skills of a folder."""
-    return _manifest(root)[0] == version("opendle-studio-sdk")
+    return _manifest(root)[0] == PRODUCT.version
 
 
 def refresh(root: Path) -> Installed:

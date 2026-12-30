@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, get_args
 
 import httpx
@@ -19,25 +19,16 @@ from studio_sdk.models import (
     MeResponse,
     RevisionFileIn,
 )
+from studio_sdk.transfer import sha256_file
+from studio_sdk.transport import as_json as _as_json
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
     from pydantic import BaseModel
 
 _BLOCK = 1 << 20
-_PART_TIMEOUT_S = 300.0
-_SEND_BLOCK = 1 << 18
-
-
-def sha256_file(path: Path) -> str:
-    """Return the SHA-256 hex digest of a file."""
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        while block := handle.read(_BLOCK):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 class UploadResult(NamedTuple):
@@ -121,7 +112,7 @@ _HEX_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 def as_json(model: BaseModel) -> dict[str, Any]:
     """Return a response model as JSON-ready data with Studio's field names."""
-    return model.model_dump(mode="json", by_alias=True)
+    return dict(_as_json(model))
 
 
 IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp"})
@@ -303,8 +294,13 @@ class StudioClient(Operations):
         if content_type:
             request["content_type"] = content_type
         session = self.create_media_upload(request)
-        media = self._send_parts(
-            path, session.upload_path, size, session.part_bytes, on_progress
+        media = MediaOut.model_validate(
+            self._send_parts(
+                path,
+                session.upload_path,
+                part_bytes=session.part_bytes,
+                on_progress=on_progress,
+            )
         )
         if media.sha256 != digest:
             raise StudioError(
@@ -314,80 +310,6 @@ class StudioClient(Operations):
                 f"SHA-256 mismatch: local {digest}, Studio {media.sha256}.",
             )
         return UploadResult(media, reused=False)
-
-    def _put(
-        self,
-        upload_path: str,
-        content: bytes,
-        span: str,
-        on_sent: Callable[[int], None] | None = None,
-    ) -> httpx.Response | None:
-        """Send one part. Return None after a failure that a retry can fix."""
-
-        def blocks(report: Callable[[int], None]) -> Iterator[bytes]:
-            for start in range(0, len(content), _SEND_BLOCK):
-                block = content[start : start + _SEND_BLOCK]
-                yield block
-                report(start + len(block))
-
-        try:
-            return self._send(
-                "PUT",
-                upload_path,
-                retry=False,
-                content=blocks(on_sent) if on_sent else content,
-                headers={
-                    "Content-Length": str(len(content)),
-                    "Content-Range": f"bytes {span}",
-                    "Content-Type": "application/octet-stream",
-                },
-                ok_status=frozenset({409}),
-                timeout_s=_PART_TIMEOUT_S,
-            )
-        except StudioError as exc:
-            if exc.status_code in {0, *RETRY_STATUS}:
-                return None
-            raise
-
-    def _send_parts(
-        self,
-        path: Path,
-        upload_path: str,
-        size: int,
-        part_bytes: int,
-        on_progress: Callable[[int, int], None] | None,
-    ) -> MediaOut:
-        offset = 0
-        failures = 0
-
-        def on_sent(sent: int) -> None:
-            if on_progress:
-                on_progress(offset + sent, size)
-
-        with path.open("rb") as handle:
-            while True:
-                handle.seek(offset)
-                chunk = handle.read(part_bytes)
-                answer = self._put(
-                    upload_path,
-                    chunk,
-                    f"{offset}-{offset + len(chunk) - 1}/{size}",
-                    on_sent if on_progress else None,
-                )
-                if answer is None or answer.status_code == 409:
-                    if failures >= self.retries:
-                        detail = "no answer" if answer is None else error_detail(answer)
-                        raise StudioError("PUT", upload_path, 0, detail)
-                    failures += 1
-                    self._sleep(self.backoff_s * 2**failures)
-                    answer = self._put(upload_path, b"", f"*/{size}")
-                    if answer is None or answer.status_code == 409:
-                        continue
-                else:
-                    failures = 0
-                if answer.status_code == 201:
-                    return MediaOut.model_validate(answer.json())
-                offset = int(answer.json()["received"])
 
     def download_media(
         self, media_id: str, dest: Path, *, expected_sha256: str | None = None
@@ -487,6 +409,15 @@ class StudioClient(Operations):
             user_name=str(user.get("name") or ""),
             capabilities=tuple(str(c) for c in data["capabilities"]),
         )
+
+    def whoami(self) -> dict[str, Any]:
+        """Return the identity for `studio login`, `whoami` and `doctor`."""
+        return asdict(self.identity())
+
+    def report_scope(self) -> list[str]:
+        """Return the workspace and the user that a report preview belongs to."""
+        me = self.read_me()
+        return [me["workspace_id"], me["user"]["id"]]
 
     def resolve_shot_id(self, project_id: str, shot: str) -> str:
         """Return the shot ID for a shot ID or a shot code such as `S04`."""

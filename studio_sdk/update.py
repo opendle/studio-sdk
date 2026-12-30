@@ -1,8 +1,9 @@
+# Generated from opendle-lib, src/opendle/sdk/runtime. Do not edit this copy.
 """Keep the command and the skills of a working folder up to date.
 
 The newest release is the branch `stable`. A command looks for it once a day,
-after its own work, and only when `uv tool install` made the installation.
-`STUDIO_NO_UPDATE=1` turns this off.
+after its own work, and only when `uv tool install` made the installation. The
+variable `<PREFIX>_NO_UPDATE=1` turns this off.
 """
 
 from __future__ import annotations
@@ -13,24 +14,19 @@ import shutil
 import subprocess
 import sys
 import time
-from importlib.metadata import distribution, version
+from importlib.metadata import distribution
 from pathlib import Path
 from typing import Any
 
-from studio_sdk import auth, install
+from . import auth, install
+from .product import PRODUCT
 
-PACKAGE = "opendle-studio-sdk"
-REPOSITORY = "https://github.com/scenes-run/scenes-sdk"
-SOURCE = f"git+{REPOSITORY}@stable"
 _DAY_S = 86400
 
 
 def _run(*command: str, timeout_s: float) -> str:
     """Run a program without the credentials of the user."""
-    env = {
-        **{k: v for k, v in os.environ.items() if not k.startswith("STUDIO_")},
-        "GIT_TERMINAL_PROMPT": "0",
-    }
+    env = {**PRODUCT.without_secrets(os.environ), "GIT_TERMINAL_PROMPT": "0"}
     result = subprocess.run(
         command, capture_output=True, text=True, env=env, check=False, timeout=timeout_s
     )
@@ -48,33 +44,37 @@ def managed() -> bool:
 
 def installed_commit() -> str | None:
     """Return the Git commit of this installation."""
-    text = distribution(PACKAGE).read_text("direct_url.json")
-    info = json.loads(text) if text else {}
+    text = distribution(PRODUCT.package).read_text("direct_url.json")
+    info: dict[str, Any] = json.loads(text) if text else {}
     commit = info.get("vcs_info", {}).get("commit_id")
     return commit if isinstance(commit, str) else None
 
 
 def newest_commit() -> str:
     """Return the commit of the newest release."""
-    listed = _run("git", "ls-remote", REPOSITORY, "refs/heads/stable", timeout_s=20)
+    repository = f"https://github.com/{PRODUCT.repository}"
+    listed = _run("git", "ls-remote", repository, "refs/heads/stable", timeout_s=20)
     if not listed:
-        raise ValueError(f"{REPOSITORY} has no stable release.")
+        msg = f"{repository} has no stable release."
+        raise ValueError(msg)
     return listed.split()[0]
 
 
 def update() -> dict[str, Any]:
     """Install the newest release. The next command runs it."""
+    source = PRODUCT.install_source
     if not managed():
-        msg = f"This is not a uv tool. Install it with: uv tool install '{SOURCE}'"
+        msg = f"This is not a uv tool. Install it with: uv tool install '{source}'"
         raise ValueError(msg)
     current, newest = installed_commit(), newest_commit()
     if current == newest:
-        return {"version": version(PACKAGE), "updated": False}
+        return {"version": PRODUCT.version, "updated": False}
     uv = shutil.which("uv")
     if uv is None:
-        raise ValueError("Install uv: https://docs.astral.sh/uv/")
-    _run(uv, "tool", "install", "--force", "--reinstall", SOURCE, timeout_s=180)
-    return {"previous": version(PACKAGE), "updated": True, "commit": newest}
+        msg = "Install uv: https://docs.astral.sh/uv/"
+        raise ValueError(msg)
+    _run(uv, "tool", "install", "--force", "--reinstall", source, timeout_s=180)
+    return {"previous": PRODUCT.version, "updated": True, "commit": newest}
 
 
 def _due() -> bool:
@@ -86,17 +86,21 @@ def _due() -> bool:
     return True
 
 
+def _say(text: str) -> None:
+    print(f"{PRODUCT.command}: {text}", file=sys.stderr)
+
+
 def after_command() -> None:
     """Refresh old skills, then look for a new release. Never fail a command."""
-    if os.environ.get("STUDIO_NO_UPDATE") or os.environ.get("CI"):
+    if os.environ.get(PRODUCT.variable("NO_UPDATE")) or os.environ.get("CI"):
         return
     try:
         folder = install.find_folder(Path.cwd())
         if folder and not install.is_current(folder):
             kept = install.refresh(folder).kept
             note = f" Kept your version of {', '.join(kept)}." if kept else ""
-            print(f"studio: updated the skills in {folder}.{note}", file=sys.stderr)
+            _say(f"updated the skills in {folder}.{note}")
         if managed() and _due() and update()["updated"]:
-            print("studio: installed a new version.", file=sys.stderr)
+            _say("installed a new version.")
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        print(f"studio: the automatic update did not run: {exc}", file=sys.stderr)
+        _say(f"the automatic update did not run: {exc}")

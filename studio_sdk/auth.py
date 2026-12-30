@@ -1,7 +1,8 @@
+# Generated from opendle-lib, src/opendle/sdk/runtime. Do not edit this copy.
 """Sign the command line in through the browser and keep its credentials.
 
-`studio login` uses the OAuth server of Scenes.run: the user approves the
-access in the browser, so no token goes through a chat or a shell history.
+`login` uses the OAuth server of the product: the user approves the access in
+the browser, so no token goes through a chat or a shell history.
 """
 
 from __future__ import annotations
@@ -18,20 +19,23 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
 
-if TYPE_CHECKING:
-    from collections.abc import Generator, Iterator
+from .product import PRODUCT
 
-DEFAULT_URL = "https://app.scenes.run"
+if TYPE_CHECKING:
+    from collections.abc import Generator
+
 # Renew before a long request can outlive the token.
 _RENEW_BEFORE_S = 300
 _LOCK_STALE_S = 60
+_UNAUTHORIZED = 401
+_SIGN_IN = f"Run `{PRODUCT.command} login`."
 _PAGE = (
-    "<!doctype html><meta charset=utf-8><title>Scenes.run</title>"
+    f"<!doctype html><meta charset=utf-8><title>{PRODUCT.name}</title>"
     "<body style='font:18px system-ui;margin:20vh auto;max-width:28em'>"
     "<h1>{}</h1><p>You can close this tab and go back to your agent.</p>"
 )
@@ -42,19 +46,20 @@ class LoginError(ValueError):
 
 
 def api_origin() -> str:
-    """Return the Scenes.run origin: `STUDIO_API_URL`, or the public app."""
-    return (os.environ.get("STUDIO_API_URL", "").strip() or DEFAULT_URL).rstrip("/")
+    """Return the origin of the API: the environment variable, or the public app."""
+    value = os.environ.get(PRODUCT.variable("API_URL"), "").strip()
+    return (value or PRODUCT.app_url).rstrip("/")
 
 
 def config_dir() -> Path:
     """Return the folder of the credentials and the update state."""
-    if value := os.environ.get("STUDIO_CONFIG_DIR"):
+    if value := os.environ.get(PRODUCT.variable("CONFIG_DIR")):
         return Path(value)
     base = os.environ.get("XDG_CONFIG_HOME")
-    return (Path(base) if base else Path.home() / ".config") / "studio"
+    return (Path(base) if base else Path.home() / ".config") / PRODUCT.command
 
 
-def write_private(path: Path, data: Any) -> None:
+def write_private(path: Path, data: object) -> None:
     """Replace a JSON file that only the user can read."""
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     temporary = path.with_name(f"{path.name}.{secrets.token_hex(4)}")
@@ -70,12 +75,12 @@ def read_json(path: Path) -> dict[str, Any]:
         data = json.loads(path.read_text("utf-8"))
     except (OSError, ValueError):
         return {}
-    return data if isinstance(data, dict) else {}
+    return cast("dict[str, Any]", data) if isinstance(data, dict) else {}
 
 
 @contextlib.contextmanager
-def locked(name: str, *, wait_s: float = 30.0) -> Iterator[None]:
-    """Let one `studio` process at a time change a file of the user."""
+def locked(name: str, *, wait_s: float = 30.0) -> Generator[None]:
+    """Let one process at a time change a file of the user."""
     path = config_dir() / f"{name}.lock"
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     deadline = time.monotonic() + wait_s
@@ -89,7 +94,7 @@ def locked(name: str, *, wait_s: float = 30.0) -> Iterator[None]:
                     path.unlink(missing_ok=True)
                     continue
             if time.monotonic() > deadline:
-                msg = f"Another studio command holds {path}."
+                msg = f"Another {PRODUCT.command} command holds {path}."
                 raise LoginError(msg) from None
             time.sleep(0.1)
     try:
@@ -123,13 +128,13 @@ def _oauth(origin: str, path: str, **request: Any) -> dict[str, Any]:
         msg = f"Could not reach {origin}: {type(exc).__name__}."
         raise ConnectionError(msg) from exc
     if response.status_code in {400, 401}:
-        msg = "The sign-in is not valid or ended. Run `studio login`."
+        msg = f"The sign-in is not valid or ended. {_SIGN_IN}"
         raise LoginError(msg)
     if not response.is_success:
         msg = f"{origin} refused the sign-in ({response.status_code}). Try again later."
         raise ConnectionError(msg)
-    data = response.json() if response.content else {}
-    return data if isinstance(data, dict) else {}
+    data: object = response.json() if response.content else {}
+    return cast("dict[str, Any]", data) if isinstance(data, dict) else {}
 
 
 def _record(client_id: str, tokens: dict[str, Any]) -> dict[str, Any]:
@@ -142,10 +147,10 @@ def _record(client_id: str, tokens: dict[str, Any]) -> dict[str, Any]:
 
 
 class StoredLogin(httpx.Auth):
-    """Send the access token of `studio login` and renew it when necessary."""
+    """Send the access token of the sign-in and renew it when necessary."""
 
     def __init__(self, origin: str) -> None:
-        """Use the sign-in of one Scenes.run origin."""
+        """Use the sign-in of one origin."""
         self.origin = origin
 
     def token(self, *, refused: str | None = None) -> str:
@@ -157,7 +162,7 @@ class StoredLogin(httpx.Auth):
             # Another process can have renewed the token in the meantime.
             record = read_json(_logins()).get(self.origin)
             if not record:
-                raise LoginError("Run `studio login`.")
+                raise LoginError(_SIGN_IN)
             if not self._current(record, refused):
                 tokens = _oauth(
                     self.origin,
@@ -175,7 +180,7 @@ class StoredLogin(httpx.Auth):
     @staticmethod
     def _current(record: dict[str, Any], refused: str | None) -> bool:
         fresh = float(record["expires_at"]) - time.time() > _RENEW_BEFORE_S
-        return fresh and record["access_token"] != refused
+        return bool(fresh and record["access_token"] != refused)
 
     def auth_flow(
         self, request: httpx.Request
@@ -185,7 +190,9 @@ class StoredLogin(httpx.Auth):
         request.headers["Authorization"] = f"Bearer {token}"
         response = yield request
         # A file stream is used up and cannot be sent again.
-        if response.status_code == 401 and isinstance(request.stream, httpx.ByteStream):
+        if response.status_code == _UNAUTHORIZED and isinstance(
+            request.stream, httpx.ByteStream
+        ):
             token = self.token(refused=token)
             request.headers["Authorization"] = f"Bearer {token}"
             yield request
@@ -212,7 +219,7 @@ def _start(origin: str, port: int) -> str:
         origin,
         "register",
         json={
-            "client_name": f"studio command on {socket.gethostname()}"[:100],
+            "client_name": f"{PRODUCT.command} command on {socket.gethostname()}"[:100],
             "redirect_uris": [redirect],
             "grant_types": ["authorization_code", "refresh_token"],
             "response_types": ["code"],
@@ -246,14 +253,18 @@ def finish(address: str) -> str:
     """Use the address that the browser shows after the approval, once."""
     pending = read_json(_pending())
     if not pending:
-        raise LoginError("No sign-in waits. Run `studio login`.")
+        msg = f"No sign-in waits. {_SIGN_IN}"
+        raise LoginError(msg)
     answer = {k: v[0] for k, v in parse_qs(urlsplit(address.strip()).query).items()}
     if not secrets.compare_digest(answer.get("state", ""), pending["state"]):
-        msg = "This address is not from the last `studio login`. Start again."
+        msg = (
+            f"This address is not from the last `{PRODUCT.command} login`. Start again."
+        )
         raise LoginError(msg)
     if "code" not in answer:
         _pending().unlink(missing_ok=True)
-        raise LoginError("The access was denied in the browser.")
+        msg = "The access was denied in the browser."
+        raise LoginError(msg)
     tokens = _oauth(
         pending["origin"],
         "token",
@@ -278,7 +289,7 @@ def _listener() -> tuple[HTTPServer, list[str]]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             found = urlsplit(self.path).path == "/callback"
-            title = "Scenes.run answered" if found else "Not found"
+            title = f"{PRODUCT.name} answered" if found else "Not found"
             if found:
                 received.append(self.path)
             body = _PAGE.format(title).encode()
@@ -288,7 +299,7 @@ def _listener() -> tuple[HTTPServer, list[str]]:
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, *_args: object) -> None:
+        def log_message(self, format: str, *args: object) -> None:
             """Keep the code out of the output."""
 
     return HTTPServer(("127.0.0.1", 0), Handler), received
@@ -312,7 +323,7 @@ def login(origin: str, *, remote: bool = False, timeout_s: float = 300.0) -> str
         deadline = time.monotonic() + timeout_s
         while not received:
             if time.monotonic() > deadline:
-                msg = "Nobody approved the access in time. Run `studio login` again."
+                msg = f"Nobody approved the access in time. {_SIGN_IN}"
                 raise LoginError(msg)
             server.handle_request()
     finish(received[0])
@@ -320,7 +331,7 @@ def login(origin: str, *, remote: bool = False, timeout_s: float = 300.0) -> str
 
 
 def logout(origin: str) -> bool:
-    """End the sign-in here and in Scenes.run."""
+    """End the sign-in on this computer and on the server."""
     with locked("login"):
         record = read_json(_logins()).get(origin)
         if not record:
