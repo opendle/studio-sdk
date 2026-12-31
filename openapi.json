@@ -34028,6 +34028,9 @@
           }
         },
         "summary": "List Sites",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "List the public websites of the workspace and of its artists: address, status, versions, domains, theme and contact form. Read `studio_read_website_guide` before you build one.",
@@ -34070,6 +34073,9 @@
           }
         },
         "summary": "Create Site",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Reserve the address of a website for the workspace, or with `asset_id` for an artist. The website stays offline until a version is published.",
@@ -34094,6 +34100,9 @@
           }
         },
         "summary": "Read Guide",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Read how to build a website: the file rules, the public data with examples, the browser library, SEO, release pages, and the steps to save, preview and publish.",
@@ -34139,6 +34148,9 @@
           }
         },
         "summary": "Read Site",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Read one website with its status, versions and domains. After a publication, `status` is `publishing` until the website is live.",
@@ -34192,6 +34204,9 @@
           }
         },
         "summary": "Update Site",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Change the title, description, links, release page theme, contact form, name, or turn the website on or off.",
@@ -34248,6 +34263,9 @@
           }
         },
         "summary": "Set Contact",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Send the messages of the contact form to another address. That address gets a six-digit code; confirm it with `studio_confirm_website_contact`. Your own verified address needs no code.",
@@ -34304,6 +34322,9 @@
           }
         },
         "summary": "Confirm Contact",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Confirm a new contact address with its code.",
@@ -34368,6 +34389,9 @@
           }
         },
         "summary": "Read Site Data",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Read the public data that the website gets now: `/_scenes/site.json`, and with `release` also `/_scenes/releases/<slug>.json`.",
@@ -34423,6 +34447,9 @@
           }
         },
         "summary": "Add Site Domain",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Connect a custom domain. The answer has the DNS records that its owner must create. Scenes checks them each minute and gets the certificate.",
@@ -34478,6 +34505,9 @@
           }
         },
         "summary": "Remove Site Domain",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Disconnect a custom domain. The scenes.show address keeps working.",
@@ -34534,6 +34564,9 @@
           }
         },
         "summary": "Check Site Domain",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Check the DNS records of a custom domain now.",
@@ -34589,6 +34622,9 @@
           }
         },
         "summary": "Save Files",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Save a new version of a website from a base version: `put` adds or replaces files (text, base64, or a workspace image by `media_id`), `delete` removes paths. The new version is not live until you publish it.",
@@ -34644,6 +34680,9 @@
           }
         },
         "summary": "Preview Site",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Get a private link to a version with the current public data and release pages. It works for one hour.",
@@ -34699,6 +34738,9 @@
           }
         },
         "summary": "Use Site Domain",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Choose the main address: an active domain, or the scenes.show address without `domain_id`. The other addresses redirect to it.",
@@ -34755,6 +34797,9 @@
           }
         },
         "summary": "Publish Site",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Make a version live and turn the website on. Publish an older version to roll back.",
@@ -34801,6 +34846,9 @@
           }
         },
         "summary": "List Site Releases",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "List the releases that belong on a website: every project with its release page on, and for an artist the ones that link and credit the artist. `hidden` and `youtube_id` apply to this website only.",
@@ -34858,6 +34906,9 @@
           }
         },
         "summary": "Update Site Release",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Hide a release on one website, or show another YouTube video there, for example the one on the artist's own channel.",
@@ -34926,6 +34977,9 @@
           }
         },
         "summary": "Upload Version",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-client": true
       }
@@ -34973,6 +35027,9 @@
           }
         },
         "summary": "Download Version",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-client": true
       }
@@ -35034,6 +35091,9 @@
           }
         },
         "summary": "Read Text File",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "Read a text file (HTML, CSS, JavaScript, JSON, SVG) of a website version.",
@@ -35088,6 +35148,9 @@
           }
         },
         "summary": "List Files",
+        "tags": [
+          "websites"
+        ],
         "x-access": "administer",
         "x-mcp": {
           "description": "List the files of a website version.",
