@@ -10,9 +10,17 @@ from mimetypes import guess_type
 from pathlib import Path
 from typing import Any
 
-from studio_sdk import StudioClient, commands, console, generate, websites
+from studio_sdk import (
+    StudioClient,
+    commands,
+    console,
+    export_workspace,
+    generate,
+    websites,
+)
 from studio_sdk.client import as_json, make_cost, revision_key
 from studio_sdk.console import emit
+from studio_sdk.workspace_export import add_export_parser
 
 # The highest number of frames in one request to the queue.
 MAX_FRAMES = 100
@@ -113,6 +121,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("job_id", nargs="+", metavar="JOB_ID", help="Up to 100 IDs.")
     generate.add_parser(sub)
     websites.add_parser(sub)
+    add_export_parser(sub)
     p, _ = commands.add_parsers(sub)
     p.add_argument(
         "--recipe",
@@ -145,6 +154,10 @@ def _command(args: argparse.Namespace, client: StudioClient) -> int:
             print(found)
         else:
             emit(found)
+    elif args.cmd == "export":
+        summary, code = export_workspace.run(args, client)
+        emit(summary)
+        return code
     elif args.cmd == "submit":
         emit(submit(args, client))
     else:

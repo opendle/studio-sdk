@@ -147,6 +147,7 @@ from studio_sdk.models import (
     VocalStemResponse,
     WithdrawResponse,
     WithdrawRevisionRequest,
+    WorkspaceExportView,
 )
 
 if TYPE_CHECKING:
@@ -2503,6 +2504,17 @@ class Operations(BaseClient):
                 f"/api/v1/workspace/artists/{_segment(asset_id)}/accounts",
                 body=_body(ArtistAccountsRequest, body),
             )
+        )
+
+    def export_workspace(self) -> WorkspaceExportView:
+        """Return all data of the active workspace at one moment, without files.
+
+        Each file has the path of its download. The answer never has a credential. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/workspace/export`
+        """
+        return WorkspaceExportView.model_validate(
+            self._call("GET", "/api/v1/workspace/export")
         )
 
     def read_publishing_settings(self) -> PublishingSettingsResponse:

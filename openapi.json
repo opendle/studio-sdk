@@ -5777,6 +5777,719 @@
         "title": "EnqueueResponse",
         "type": "object"
       },
+      "ExportedAssets": {
+        "additionalProperties": true,
+        "description": "The assets of the workspace. A row with `deleted_at` is deleted.",
+        "properties": {
+          "artist_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Artist Accounts",
+            "type": "array"
+          },
+          "assembly_media": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Assembly Media",
+            "type": "array"
+          },
+          "assembly_versions": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Assembly Versions",
+            "type": "array"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "model_proxies": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Model Proxies",
+            "type": "array"
+          },
+          "shared_with_workspace": {
+            "description": "The assets of other workspaces that this one uses.",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Shared With Workspace",
+            "type": "array"
+          },
+          "shares": {
+            "description": "The other workspaces that use an own asset.",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Shares",
+            "type": "array"
+          },
+          "subgroups": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Subgroups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assets",
+          "subgroups",
+          "items",
+          "links",
+          "shares",
+          "shared_with_workspace",
+          "artist_accounts",
+          "assembly_versions",
+          "assembly_media",
+          "model_proxies"
+        ],
+        "title": "ExportedAssets",
+        "type": "object"
+      },
+      "ExportedGeneration": {
+        "additionalProperties": true,
+        "description": "The generation queue, its servers and all costs.",
+        "properties": {
+          "accounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExportedRow"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The provider accounts by name. Null: gpugen did not answer.",
+            "title": "Accounts"
+          },
+          "approvals": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Approvals",
+            "type": "array"
+          },
+          "balances": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Balances",
+            "type": "array"
+          },
+          "compute_jobs": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Compute Jobs",
+            "type": "array"
+          },
+          "costs": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Costs",
+            "type": "array"
+          },
+          "earlier_runs": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Earlier Runs",
+            "type": "array"
+          },
+          "instances": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Instances",
+            "type": "array"
+          },
+          "machines": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Machines",
+            "type": "array"
+          },
+          "run_metrics": {
+            "description": "The mean and the peak of each metric of a server.",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Run Metrics",
+            "type": "array"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "task_inputs": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Task Inputs",
+            "type": "array"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "accounts",
+          "balances",
+          "costs",
+          "approvals",
+          "runs",
+          "run_metrics",
+          "instances",
+          "tasks",
+          "task_inputs",
+          "earlier_runs",
+          "machines",
+          "compute_jobs"
+        ],
+        "title": "ExportedGeneration",
+        "type": "object"
+      },
+      "ExportedInvitation": {
+        "additionalProperties": true,
+        "description": "An invitation, without its link.",
+        "properties": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "reader",
+              "writer",
+              "admin"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "role",
+          "created_at",
+          "expires_at",
+          "accepted_at"
+        ],
+        "title": "ExportedInvitation",
+        "type": "object"
+      },
+      "ExportedMedia": {
+        "additionalProperties": true,
+        "description": "A stored file of the workspace.",
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "download_path": {
+            "title": "Download Path",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "media_role": {
+            "title": "Media Role",
+            "type": "string"
+          },
+          "optional": {
+            "description": "The export is complete without this file.",
+            "title": "Optional",
+            "type": "boolean"
+          },
+          "protected": {
+            "title": "Protected",
+            "type": "boolean"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "sha256",
+          "filename",
+          "content_type",
+          "size_bytes",
+          "media_role",
+          "protected",
+          "created_at",
+          "download_path",
+          "optional"
+        ],
+        "title": "ExportedMedia",
+        "type": "object"
+      },
+      "ExportedMember": {
+        "additionalProperties": true,
+        "description": "A member of the workspace.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "reader",
+              "writer",
+              "admin"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "role",
+          "created_at"
+        ],
+        "title": "ExportedMember",
+        "type": "object"
+      },
+      "ExportedProjects": {
+        "additionalProperties": true,
+        "description": "The projects and all that belongs to them. The rows name each other by ID.",
+        "properties": {
+          "agent_remarks": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Agent Remarks",
+            "type": "array"
+          },
+          "asset_links": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Asset Links",
+            "type": "array"
+          },
+          "audio_clips": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Audio Clips",
+            "type": "array"
+          },
+          "decisions": {
+            "description": "Who decided what, the oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "feedback": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Feedback",
+            "type": "array"
+          },
+          "feedback_replies": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Feedback Replies",
+            "type": "array"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "public_slug_aliases": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Public Slug Aliases",
+            "type": "array"
+          },
+          "publication_metric_snapshots": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Publication Metric Snapshots",
+            "type": "array"
+          },
+          "publications": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Publications",
+            "type": "array"
+          },
+          "recipe_inputs": {
+            "description": "The files and revisions that each recipe used.",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Recipe Inputs",
+            "type": "array"
+          },
+          "release_slots": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Release Slots",
+            "type": "array"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Releases",
+            "type": "array"
+          },
+          "revision_files": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Revision Files",
+            "type": "array"
+          },
+          "revisions": {
+            "description": "All versions with their complete recipes and decisions.",
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Revisions",
+            "type": "array"
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Shots",
+            "type": "array"
+          },
+          "timing_versions": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Timing Versions",
+            "type": "array"
+          },
+          "timings": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Timings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "projects",
+          "shots",
+          "revisions",
+          "revision_files",
+          "recipe_inputs",
+          "timings",
+          "timing_versions",
+          "asset_links",
+          "releases",
+          "release_slots",
+          "public_slug_aliases",
+          "publications",
+          "publication_metric_snapshots",
+          "feedback",
+          "feedback_replies",
+          "agent_remarks",
+          "audio_clips",
+          "decisions"
+        ],
+        "title": "ExportedProjects",
+        "type": "object"
+      },
+      "ExportedRow": {
+        "additionalProperties": true,
+        "description": "One row of a table, with the exported columns.",
+        "type": "object"
+      },
+      "ExportedSiteVersion": {
+        "additionalProperties": true,
+        "description": "One upload of a website.",
+        "properties": {
+          "archive_download_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A ZIP file. Null: the version cannot be downloaded now.",
+            "title": "Archive Download Path"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "site_id": {
+            "title": "Site Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "site_id",
+          "number",
+          "archive_download_path"
+        ],
+        "title": "ExportedSiteVersion",
+        "type": "object"
+      },
+      "ExportedSites": {
+        "additionalProperties": true,
+        "description": "The websites of the workspace and of its artists.",
+        "properties": {
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "names": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Names",
+            "type": "array"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Releases",
+            "type": "array"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Sites",
+            "type": "array"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedSiteVersion"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sites",
+          "names",
+          "domains",
+          "releases",
+          "versions"
+        ],
+        "title": "ExportedSites",
+        "type": "object"
+      },
+      "ExportedSongDrafts": {
+        "additionalProperties": true,
+        "description": "The song drafts in batches, with their takes.",
+        "properties": {
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Batches",
+            "type": "array"
+          },
+          "clips": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Clips",
+            "type": "array"
+          },
+          "drafts": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedRow"
+            },
+            "title": "Drafts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "batches",
+          "drafts",
+          "clips"
+        ],
+        "title": "ExportedSongDrafts",
+        "type": "object"
+      },
+      "ExportedWorkspace": {
+        "additionalProperties": true,
+        "description": "The settings of the workspace, without credentials.",
+        "properties": {
+          "avatar": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The type, size and SHA-256 of the picture.",
+            "title": "Avatar"
+          },
+          "avatar_download_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Download Path"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "avatar",
+          "avatar_download_path",
+          "created_at"
+        ],
+        "title": "ExportedWorkspace",
+        "type": "object"
+      },
       "FeedbackListResponse": {
         "additionalProperties": true,
         "description": "One page of feedback, newest first. Pass `next_cursor` as `cursor`.",
@@ -25607,6 +26320,93 @@
         "title": "WorkerOut",
         "type": "object"
       },
+      "WorkspaceExportView": {
+        "additionalProperties": true,
+        "description": "All data of a workspace at one moment.",
+        "properties": {
+          "assets": {
+            "$ref": "#/components/schemas/ExportedAssets"
+          },
+          "excluded": {
+            "description": "What the export leaves out.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "exported_at": {
+            "format": "date-time",
+            "title": "Exported At",
+            "type": "string"
+          },
+          "generation": {
+            "$ref": "#/components/schemas/ExportedGeneration"
+          },
+          "invitations": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedInvitation"
+            },
+            "title": "Invitations",
+            "type": "array"
+          },
+          "media": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedMedia"
+            },
+            "title": "Media",
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedMember"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "projects": {
+            "$ref": "#/components/schemas/ExportedProjects"
+          },
+          "schema_version": {
+            "const": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "sites": {
+            "$ref": "#/components/schemas/ExportedSites"
+          },
+          "song_drafts": {
+            "$ref": "#/components/schemas/ExportedSongDrafts"
+          },
+          "workspace": {
+            "$ref": "#/components/schemas/ExportedWorkspace"
+          }
+        },
+        "required": [
+          "schema_version",
+          "exported_at",
+          "workspace",
+          "members",
+          "invitations",
+          "projects",
+          "assets",
+          "song_drafts",
+          "generation",
+          "sites",
+          "media",
+          "excluded",
+          "notes"
+        ],
+        "title": "WorkspaceExportView",
+        "type": "object"
+      },
       "WorkspaceSummaryOut": {
         "additionalProperties": true,
         "description": "A workspace of the user, with the member role and the settings.",
@@ -35947,6 +36747,30 @@
         }
       }
     },
+    "/api/v1/workspace/export": {
+      "get": {
+        "description": "Return all data of the active workspace at one moment, without files.\n\nEach file has the path of its download. The answer never has a credential.",
+        "operationId": "export_workspace_api_v1_workspace_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceExportView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Export Workspace",
+        "tags": [
+          "workspaces"
+        ],
+        "x-access": "administer",
+        "x-client": true
+      }
+    },
     "/api/v1/workspace/publishing": {
       "get": {
         "description": "Read the publishing settings of the workspace: the Popster channel tags of the full videos (`main`) and of the Reels (`reel`), each artist asset with its account handle on each network, and the networks whose Popster channels take collaborators.",
@@ -36018,6 +36842,64 @@
           "description": "Set the Popster channel tags of the workspace: `channel_tags.main` picks the channels of the full videos, `channel_tags.reel` the channels of the Reels (lowercase hyphenated words). An omitted list stays. Returns the channel tags.",
           "name": "update_publishing_settings"
         }
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/avatar": {
+      "get": {
+        "description": "Return the picture of a workspace of the user.\n\nA token reads only the picture of its own workspace.",
+        "operationId": "read_workspace_avatar_api_v1_workspaces__workspace_id__avatar_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "v",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "V"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Workspace Avatar",
+        "tags": [
+          "workspaces"
+        ],
+        "x-access": "read"
       }
     }
   },

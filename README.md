@@ -24,6 +24,8 @@ studio whoami
 
 Queue a 3D render, a web animation, an image or a video from local files with `studio generate`.
 
+Download the data and the files of a workspace with `studio export ./workspace-export`. This needs admin access. Run it again to continue an interrupted export.
+
 The [command reference](https://scenes.run/docs/sdk/) lists the commands.
 
 ## Python

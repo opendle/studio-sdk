@@ -1129,6 +1129,139 @@ class EnqueueResponse(_Model):
     task: GpuTaskOut
 
 
+class ExportedAssets(_Model):
+    """The assets of the workspace. A row with `deleted_at` is deleted."""
+
+    artist_accounts: list[ExportedRow]
+    assembly_media: list[ExportedRow]
+    assembly_versions: list[ExportedRow]
+    assets: list[ExportedRow]
+    items: list[ExportedRow]
+    links: list[ExportedRow]
+    model_proxies: list[ExportedRow]
+    shared_with_workspace: list[ExportedRow]
+    shares: list[ExportedRow]
+    subgroups: list[ExportedRow]
+
+
+class ExportedGeneration(_Model):
+    """The generation queue, its servers and all costs."""
+
+    accounts: list[ExportedRow] | None
+    approvals: list[ExportedRow]
+    balances: list[ExportedRow]
+    compute_jobs: list[ExportedRow]
+    costs: list[ExportedRow]
+    earlier_runs: list[ExportedRow]
+    instances: list[ExportedRow]
+    machines: list[ExportedRow]
+    run_metrics: list[ExportedRow]
+    runs: list[ExportedRow]
+    task_inputs: list[ExportedRow]
+    tasks: list[ExportedRow]
+
+
+class ExportedInvitation(_Model):
+    """An invitation, without its link."""
+
+    accepted_at: datetime | None
+    created_at: datetime
+    email: str
+    expires_at: datetime
+    id: str
+    role: Literal["reader", "writer", "admin"]
+
+
+class ExportedMedia(_Model):
+    """A stored file of the workspace."""
+
+    content_type: str
+    created_at: datetime
+    download_path: str
+    filename: str
+    id: str
+    media_role: str
+    optional: bool
+    protected: bool
+    sha256: str
+    size_bytes: int
+
+
+class ExportedMember(_Model):
+    """A member of the workspace."""
+
+    created_at: datetime
+    email: str | None
+    id: str
+    name: str
+    role: Literal["reader", "writer", "admin"]
+
+
+class ExportedProjects(_Model):
+    """The projects and all that belongs to them. The rows name each other by ID."""
+
+    agent_remarks: list[ExportedRow]
+    asset_links: list[ExportedRow]
+    audio_clips: list[ExportedRow]
+    decisions: list[ExportedRow]
+    feedback: list[ExportedRow]
+    feedback_replies: list[ExportedRow]
+    projects: list[ExportedRow]
+    public_slug_aliases: list[ExportedRow]
+    publication_metric_snapshots: list[ExportedRow]
+    publications: list[ExportedRow]
+    recipe_inputs: list[ExportedRow]
+    release_slots: list[ExportedRow]
+    releases: list[ExportedRow]
+    revision_files: list[ExportedRow]
+    revisions: list[ExportedRow]
+    shots: list[ExportedRow]
+    timing_versions: list[ExportedRow]
+    timings: list[ExportedRow]
+
+
+class ExportedRow(_Model):
+    """One row of a table, with the exported columns."""
+
+
+class ExportedSiteVersion(_Model):
+    """One upload of a website."""
+
+    archive_download_path: str | None
+    id: str
+    number: int
+    site_id: str
+
+
+class ExportedSites(_Model):
+    """The websites of the workspace and of its artists."""
+
+    domains: list[ExportedRow]
+    names: list[ExportedRow]
+    releases: list[ExportedRow]
+    sites: list[ExportedRow]
+    versions: list[ExportedSiteVersion]
+
+
+class ExportedSongDrafts(_Model):
+    """The song drafts in batches, with their takes."""
+
+    batches: list[ExportedRow]
+    clips: list[ExportedRow]
+    drafts: list[ExportedRow]
+
+
+class ExportedWorkspace(_Model):
+    """The settings of the workspace, without credentials."""
+
+    avatar: dict[str, Any] | None
+    avatar_download_path: str | None
+    created_at: datetime
+    id: str
+    name: str
+    slug: str
+
+
 class FeedbackListResponse(_Model):
     """One page of feedback, newest first. Pass `next_cursor` as `cursor`."""
 
@@ -4917,6 +5050,24 @@ class WorkerOut(_Model):
     worker_version: int | None = None
 
 
+class WorkspaceExportView(_Model):
+    """All data of a workspace at one moment."""
+
+    assets: ExportedAssets
+    excluded: list[str]
+    exported_at: datetime
+    generation: ExportedGeneration
+    invitations: list[ExportedInvitation]
+    media: list[ExportedMedia]
+    members: list[ExportedMember]
+    notes: list[str]
+    projects: ExportedProjects
+    schema_version: Literal[1]
+    sites: ExportedSites
+    song_drafts: ExportedSongDrafts
+    workspace: ExportedWorkspace
+
+
 class WorkspaceSummaryOut(_Model):
     """A workspace of the user, with the member role and the settings."""
 
@@ -5023,6 +5174,17 @@ __all__ = [
     "DraftTakeOut",
     "EnqueueGpuTaskRequest",
     "EnqueueResponse",
+    "ExportedAssets",
+    "ExportedGeneration",
+    "ExportedInvitation",
+    "ExportedMedia",
+    "ExportedMember",
+    "ExportedProjects",
+    "ExportedRow",
+    "ExportedSiteVersion",
+    "ExportedSites",
+    "ExportedSongDrafts",
+    "ExportedWorkspace",
     "FeedbackListResponse",
     "FeedbackOut",
     "FeedbackReplyOut",
@@ -5301,5 +5463,6 @@ __all__ = [
     "WithdrawRevisionRequest",
     "WorkerOptionOut",
     "WorkerOut",
+    "WorkspaceExportView",
     "WorkspaceSummaryOut",
 ]
