@@ -1822,6 +1822,7 @@ class MeUserOut(_Model):
     created_at: datetime
     email: str | None
     id: str
+    inbox_emails: bool | None = None
     name: str
     report_emails: bool = True
 
@@ -4920,7 +4921,6 @@ class WorkspaceSummaryOut(_Model):
     popster_url: str | None = None
     popster_workspace_id: str | None = None
     private_sources: bool = False
-    public_catalog_enabled: bool
     public_site_url: str | None = None
     publish_role: Literal["reader", "writer", "admin"]
     release_page_on_publish: bool

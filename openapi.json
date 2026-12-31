@@ -9734,6 +9734,18 @@
             "title": "Id",
             "type": "string"
           },
+          "inbox_emails": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A Super admin gets emails about the admin inbox. Null for others.",
+            "title": "Inbox Emails"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -25627,10 +25639,6 @@
             "title": "Private Sources",
             "type": "boolean"
           },
-          "public_catalog_enabled": {
-            "title": "Public Catalog Enabled",
-            "type": "boolean"
-          },
           "public_site_url": {
             "anyOf": [
               {
@@ -25722,7 +25730,6 @@
           "storage_limit_bytes",
           "auto_purge_rejected",
           "popster_connected",
-          "public_catalog_enabled",
           "release_pages_default",
           "release_page_on_publish",
           "release_timezone",
@@ -26767,7 +26774,7 @@
     },
     "/api/v1/assets/{asset_id}": {
       "delete": {
-        "description": "Soft-delete an asset and its subgroups so it no longer appears in the UI, searches, graph, or agent resolution. Its unused files stay restorable for 7 days.",
+        "description": "Soft-delete an asset and its subgroups so it no longer appears in the UI, searches, graph, or agent resolution. Its unused files stay restorable for 7 days. The website of an artist goes with it for good: this needs `delete_website` and the `administer` capability.",
         "operationId": "delete_asset_api_v1_assets__asset_id__delete",
         "parameters": [
           {
@@ -26777,6 +26784,18 @@
             "schema": {
               "title": "Asset Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Also delete the website of the artist, with all its versions and domains.",
+            "in": "query",
+            "name": "delete_website",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also delete the website of the artist, with all its versions and domains.",
+              "title": "Delete Website",
+              "type": "boolean"
             }
           }
         ],
@@ -26801,7 +26820,7 @@
         ],
         "x-access": "delete",
         "x-mcp": {
-          "description": "Soft-delete an asset and its subgroups so it no longer appears in the UI, searches, graph, or agent resolution. Its unused files stay restorable for 7 days.",
+          "description": "Soft-delete an asset and its subgroups so it no longer appears in the UI, searches, graph, or agent resolution. Its unused files stay restorable for 7 days. The website of an artist goes with it for good: this needs `delete_website` and the `administer` capability.",
           "destructive": true,
           "name": "delete_asset"
         }

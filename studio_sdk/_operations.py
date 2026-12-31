@@ -434,12 +434,18 @@ class Operations(BaseClient):
             )
         )
 
-    def delete_asset(self, asset_id: str) -> None:
-        """Soft-delete an asset and its subgroups so it no longer appears in the UI, searches, graph, or agent resolution. Its unused files stay restorable for 7 days. Needs the `delete` capability (role `writer`).
+    def delete_asset(
+        self, asset_id: str, *, delete_website: bool | None = None
+    ) -> None:
+        """Soft-delete an asset and its subgroups so it no longer appears in the UI, searches, graph, or agent resolution. Its unused files stay restorable for 7 days. The website of an artist goes with it for good: this needs `delete_website` and the `administer` capability. Needs the `delete` capability (role `writer`).
 
         `DELETE /api/v1/assets/{asset_id}`
         """
-        self._call("DELETE", f"/api/v1/assets/{_segment(asset_id)}")
+        self._call(
+            "DELETE",
+            f"/api/v1/assets/{_segment(asset_id)}",
+            params={"delete_website": delete_website},
+        )
 
     def read_assembly(
         self, asset_id: str, *, preview: bool | None = None, version: int | None = None
