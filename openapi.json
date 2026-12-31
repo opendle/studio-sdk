@@ -85,6 +85,22 @@
         "title": "ActiveWorkOut",
         "type": "object"
       },
+      "AddDomainRequest": {
+        "additionalProperties": false,
+        "description": "Connect a domain.",
+        "properties": {
+          "domain": {
+            "maxLength": 253,
+            "title": "Domain",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "title": "AddDomainRequest",
+        "type": "object"
+      },
       "AlignOptions": {
         "additionalProperties": false,
         "description": "Times of known words. The media is one recording, or an uncompressed tar of several.",
@@ -2464,7 +2480,9 @@
               "demucs",
               "transcribe",
               "align",
-              "matte_depth"
+              "matte_depth",
+              "simplify",
+              "assemble"
             ],
             "title": "Kind",
             "type": "string"
@@ -2478,6 +2496,7 @@
                 "type": "null"
               }
             ],
+            "description": "The worker of this workspace that runs or ran it.",
             "title": "Machine Id"
           },
           "media_id": {
@@ -2513,6 +2532,11 @@
             ],
             "title": "Progress"
           },
+          "public_worker": {
+            "description": "A public worker runs or ran it.",
+            "title": "Public Worker",
+            "type": "boolean"
+          },
           "state": {
             "enum": [
               "queued",
@@ -2540,6 +2564,7 @@
           "filename",
           "output_media_id",
           "machine_id",
+          "public_worker",
           "assigned_machine_id"
         ],
         "title": "ComputeJobOut",
@@ -2683,6 +2708,11 @@
         "additionalProperties": true,
         "description": "The private workers, their direct jobs and the compute settings.",
         "properties": {
+          "can_share": {
+            "description": "The caller can make a worker public.",
+            "title": "Can Share",
+            "type": "boolean"
+          },
           "jobs": {
             "items": {
               "$ref": "#/components/schemas/ComputeJobOut"
@@ -2710,15 +2740,63 @@
             ],
             "title": "Preference",
             "type": "string"
+          },
+          "public_kinds": {
+            "description": "What the public workers do for this workspace now.",
+            "items": {
+              "enum": [
+                "transcode",
+                "demucs",
+                "simplify",
+                "assemble"
+              ],
+              "type": "string"
+            },
+            "title": "Public Kinds",
+            "type": "array"
           }
         },
         "required": [
           "preference",
           "offload_video_transcodes",
           "machines",
-          "jobs"
+          "jobs",
+          "public_kinds",
+          "can_share"
         ],
         "title": "ComputeResponse",
+        "type": "object"
+      },
+      "ConfirmContactRequest": {
+        "additionalProperties": false,
+        "description": "Prove that the address is yours.",
+        "properties": {
+          "code": {
+            "pattern": "^\\d{6}$",
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "ConfirmContactRequest",
+        "type": "object"
+      },
+      "ContactAddressRequest": {
+        "additionalProperties": false,
+        "description": "Send the messages of the contact form to another address.",
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "ContactAddressRequest",
         "type": "object"
       },
       "CostGroupOut": {
@@ -3599,6 +3677,12 @@
         "additionalProperties": false,
         "description": "Create a new project (music video, short film, movie, or custom).",
         "properties": {
+          "coming_soon": {
+            "default": false,
+            "description": "Before the release, show the page with the title, artists, cover, date, and store links.",
+            "title": "Coming Soon",
+            "type": "boolean"
+          },
           "default_h3_preset": {
             "default": "864p",
             "enum": [
@@ -3700,7 +3784,7 @@
                 "items": {
                   "type": "string"
                 },
-                "maxItems": 20,
+                "maxItems": 200,
                 "type": "array"
               },
               {
@@ -3710,9 +3794,16 @@
             "title": "Public Slug Aliases"
           },
           "published_public": {
-            "default": false,
-            "title": "Published Public",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The switch of the release page. Without a value, the workspace setting decides.",
+            "title": "Published Public"
           },
           "slug": {
             "anyOf": [
@@ -4075,6 +4166,35 @@
           "revision"
         ],
         "title": "CreateRevisionResponse",
+        "type": "object"
+      },
+      "CreateSiteRequest": {
+        "additionalProperties": false,
+        "description": "Create the website of the workspace, or of one of its assets.",
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An artist or other asset. Leave it out for the workspace.",
+            "title": "Asset Id"
+          },
+          "name": {
+            "description": "The name below scenes.show. It is permanent.",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "CreateSiteRequest",
         "type": "object"
       },
       "CreateSongDraftBatch": {
@@ -5290,6 +5410,31 @@
           }
         },
         "title": "DistributionRequest",
+        "type": "object"
+      },
+      "DnsRecordOut": {
+        "additionalProperties": true,
+        "description": "A DNS record that the owner of the domain creates.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "title": "DnsRecordOut",
         "type": "object"
       },
       "DraftModeOut": {
@@ -8805,6 +8950,17 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "worker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobWorkerOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set while a worker must finish a part first."
           }
         },
         "required": [
@@ -8831,6 +8987,44 @@
           "job"
         ],
         "title": "JobResponse",
+        "type": "object"
+      },
+      "JobWorkerOut": {
+        "additionalProperties": true,
+        "description": "The worker that a durable job waits for.",
+        "properties": {
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "since": {
+            "description": "The start of the wait.",
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "state": {
+            "description": "`waiting`: no worker is free yet.",
+            "enum": [
+              "waiting",
+              "running"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "since"
+        ],
+        "title": "JobWorkerOut",
         "type": "object"
       },
       "LinkedAssetItemOut": {
@@ -10663,6 +10857,46 @@
         "title": "PopsterChannelOut",
         "type": "object"
       },
+      "PreviewSiteRequest": {
+        "additionalProperties": false,
+        "description": "Open a version before it is live.",
+        "properties": {
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null shows the newest version.",
+            "title": "Version Id"
+          }
+        },
+        "title": "PreviewSiteRequest",
+        "type": "object"
+      },
+      "PrimaryAddressRequest": {
+        "additionalProperties": false,
+        "description": "Choose the main address.",
+        "properties": {
+          "domain_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Leave it out for the scenes.show address.",
+            "title": "Domain Id"
+          }
+        },
+        "title": "PrimaryAddressRequest",
+        "type": "object"
+      },
       "PrivateDeviceOut": {
         "additionalProperties": true,
         "description": "A GPU or the CPU of a private machine, with the jobs that it runs.",
@@ -10794,11 +11028,14 @@
               "transcode",
               "studio-playback",
               "studio-social",
+              "studio-vocals",
               "stems",
               "demucs",
               "transcribe",
               "align",
-              "matte_depth"
+              "matte_depth",
+              "simplify",
+              "assemble"
             ],
             "title": "Kind",
             "type": "string"
@@ -10814,6 +11051,12 @@
             ],
             "description": "Part of the frames or video done, from 0 to 1.",
             "title": "Progress"
+          },
+          "public": {
+            "default": false,
+            "description": "The job belongs to another workspace.",
+            "title": "Public",
+            "type": "boolean"
           },
           "started_at": {
             "format": "date-time",
@@ -12076,6 +12319,11 @@
             "title": "Bookmarked",
             "type": "boolean"
           },
+          "coming_soon": {
+            "default": false,
+            "title": "Coming Soon",
+            "type": "boolean"
+          },
           "cover_url": {
             "anyOf": [
               {
@@ -12777,6 +13025,643 @@
         "title": "ProviderBalanceOut",
         "type": "object"
       },
+      "PublicArtist": {
+        "additionalProperties": false,
+        "description": "An artist of the website or of its releases.",
+        "properties": {
+          "description": {
+            "description": "The description of the artist's website.",
+            "title": "Description",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PublicLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "portrait": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicImage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The approved image with the use `public_portrait`."
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The artist's own website.",
+            "title": "Url"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "portrait",
+          "url",
+          "links"
+        ],
+        "title": "PublicArtist",
+        "type": "object"
+      },
+      "PublicArtistName": {
+        "additionalProperties": false,
+        "description": "An artist of a release.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "title": "PublicArtistName",
+        "type": "object"
+      },
+      "PublicCredit": {
+        "additionalProperties": false,
+        "description": "The source of a reused photo or clip.",
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "changes": {
+            "title": "Changes",
+            "type": "string"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "license_url": {
+            "title": "License Url",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "author",
+          "source_url",
+          "license",
+          "license_url",
+          "changes"
+        ],
+        "title": "PublicCredit",
+        "type": "object"
+      },
+      "PublicImage": {
+        "additionalProperties": false,
+        "description": "A picture in two sizes. The paths are on the website.",
+        "properties": {
+          "large": {
+            "description": "At most 1200 pixels wide, JPEG.",
+            "title": "Large",
+            "type": "string"
+          },
+          "small": {
+            "description": "At most 480 pixels wide, WebP.",
+            "title": "Small",
+            "type": "string"
+          }
+        },
+        "required": [
+          "small",
+          "large"
+        ],
+        "title": "PublicImage",
+        "type": "object"
+      },
+      "PublicLink": {
+        "additionalProperties": false,
+        "description": "A link to a store, a network or a page.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "label",
+          "url"
+        ],
+        "title": "PublicLink",
+        "type": "object"
+      },
+      "PublicRelease": {
+        "additionalProperties": false,
+        "description": "A release in the list of a website.",
+        "properties": {
+          "artists": {
+            "items": {
+              "$ref": "#/components/schemas/PublicArtistName"
+            },
+            "title": "Artists",
+            "type": "array"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path of the full track as MP3.",
+            "title": "Audio"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicImage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day of the release, YYYY-MM-DD.",
+            "title": "Date"
+          },
+          "display_title": {
+            "description": "The title with the version label.",
+            "title": "Display Title",
+            "type": "string"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "is_song": {
+            "title": "Is Song",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "links": {
+            "description": "Where to listen, buy or save it.",
+            "items": {
+              "$ref": "#/components/schemas/PublicLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "path": {
+            "description": "The path of its release page.",
+            "title": "Path",
+            "type": "string"
+          },
+          "posts": {
+            "description": "The full video on each network.",
+            "items": {
+              "$ref": "#/components/schemas/PublicLink"
+            },
+            "title": "Posts",
+            "type": "array"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The moment of the release.",
+            "title": "Released At"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "coming_soon",
+              "released"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version_label": {
+            "title": "Version Label",
+            "type": "string"
+          },
+          "youtube_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Youtube Id"
+          }
+        },
+        "required": [
+          "slug",
+          "path",
+          "state",
+          "kind",
+          "is_song",
+          "title",
+          "version_label",
+          "display_title",
+          "artists",
+          "language",
+          "date",
+          "released_at",
+          "cover",
+          "links",
+          "youtube_id",
+          "audio",
+          "duration_s",
+          "posts"
+        ],
+        "title": "PublicRelease",
+        "type": "object"
+      },
+      "PublicReleaseDetail": {
+        "additionalProperties": false,
+        "description": "Everything about one release.",
+        "properties": {
+          "artists": {
+            "items": {
+              "$ref": "#/components/schemas/PublicArtistName"
+            },
+            "title": "Artists",
+            "type": "array"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path of the full track as MP3.",
+            "title": "Audio"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicImage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credits": {
+            "items": {
+              "$ref": "#/components/schemas/PublicCredit"
+            },
+            "title": "Credits",
+            "type": "array"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The day of the release, YYYY-MM-DD.",
+            "title": "Date"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "display_title": {
+            "description": "The title with the version label.",
+            "title": "Display Title",
+            "type": "string"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "is_song": {
+            "title": "Is Song",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "title": "Language",
+            "type": "string"
+          },
+          "links": {
+            "description": "Where to listen, buy or save it.",
+            "items": {
+              "$ref": "#/components/schemas/PublicLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "lyrics": {
+            "items": {
+              "$ref": "#/components/schemas/PublicStanza"
+            },
+            "title": "Lyrics",
+            "type": "array"
+          },
+          "path": {
+            "description": "The path of its release page.",
+            "title": "Path",
+            "type": "string"
+          },
+          "posts": {
+            "description": "The full video on each network.",
+            "items": {
+              "$ref": "#/components/schemas/PublicLink"
+            },
+            "title": "Posts",
+            "type": "array"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The moment of the release.",
+            "title": "Released At"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "coming_soon",
+              "released"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version_label": {
+            "title": "Version Label",
+            "type": "string"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/PublicVersion"
+            },
+            "title": "Versions",
+            "type": "array"
+          },
+          "youtube_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Youtube Id"
+          }
+        },
+        "required": [
+          "slug",
+          "path",
+          "state",
+          "kind",
+          "is_song",
+          "title",
+          "version_label",
+          "display_title",
+          "artists",
+          "language",
+          "date",
+          "released_at",
+          "cover",
+          "links",
+          "youtube_id",
+          "audio",
+          "duration_s",
+          "posts",
+          "description",
+          "lyrics",
+          "credits",
+          "versions"
+        ],
+        "title": "PublicReleaseDetail",
+        "type": "object"
+      },
+      "PublicSite": {
+        "additionalProperties": false,
+        "description": "`/_scenes/site.json`.",
+        "properties": {
+          "artists": {
+            "items": {
+              "$ref": "#/components/schemas/PublicArtist"
+            },
+            "title": "Artists",
+            "type": "array"
+          },
+          "contact": {
+            "description": "True when the contact form works.",
+            "title": "Contact",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PublicLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "releases": {
+            "description": "The newest first.",
+            "items": {
+              "$ref": "#/components/schemas/PublicRelease"
+            },
+            "title": "Releases",
+            "type": "array"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicArtist"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The artist or other asset that the website is about."
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "url",
+          "links",
+          "subject",
+          "artists",
+          "releases",
+          "contact"
+        ],
+        "title": "PublicSite",
+        "type": "object"
+      },
+      "PublicStanza": {
+        "additionalProperties": false,
+        "description": "A part of the lyrics.",
+        "properties": {
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          }
+        },
+        "required": [
+          "section",
+          "lines"
+        ],
+        "title": "PublicStanza",
+        "type": "object"
+      },
+      "PublicVersion": {
+        "additionalProperties": false,
+        "description": "Another version of the same song.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "path"
+        ],
+        "title": "PublicVersion",
+        "type": "object"
+      },
       "PublicationPerformanceOut": {
         "additionalProperties": true,
         "description": "The audience results of one publication.",
@@ -12992,6 +13877,21 @@
         "title": "PublishResponse",
         "type": "object"
       },
+      "PublishSiteRequest": {
+        "additionalProperties": false,
+        "description": "Make a version live.",
+        "properties": {
+          "version_id": {
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version_id"
+        ],
+        "title": "PublishSiteRequest",
+        "type": "object"
+      },
       "PublishToPopsterRequest": {
         "additionalProperties": false,
         "description": "Send an approved revision to Popster as a released publication.\n\nStudio sets the post kind from the revision (`reel` or `video`) and always\nsends the publication as released. When the project has a release package,\nit must be approved, and it gives the title, text, YouTube settings,\nthumbnail, captions, and per-network overrides of each field that the\nrequest does not send. Without `channel_ids`, the channels are those with\nthe workspace channel tags (`main` for the main video, `reel` for a\nReel). Each channel that takes collaborators gets the account handles of\nthe project artists on its network.\n\n`text` is the YouTube description of the main video; `post_text` is the\ntext of its other channels (default: the package `post_text`). A Reel\nhas one text. `follow_up` is the comment under each post with the release\npage link (default: the text of `read_release` `public.follow_up`; `\"\"`\nsends none).",
@@ -13186,6 +14086,55 @@
           "networks"
         ],
         "title": "PublishingSettingsResponse",
+        "type": "object"
+      },
+      "PutFile": {
+        "additionalProperties": false,
+        "description": "One new or changed file: its content, or an image or video of the workspace.",
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "encoding": {
+            "default": "utf-8",
+            "enum": [
+              "utf-8",
+              "base64"
+            ],
+            "title": "Encoding",
+            "type": "string"
+          },
+          "media_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Copy a media file of the workspace. Visitors can download it as it is.",
+            "title": "Media Id"
+          },
+          "path": {
+            "description": "For example css/site.css.",
+            "maxLength": 300,
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "PutFile",
         "type": "object"
       },
       "ReadinessProblemOut": {
@@ -14251,6 +15200,32 @@
         "title": "RelatedLinkRefOut",
         "type": "object"
       },
+      "ReleaseArtistOut": {
+        "additionalProperties": true,
+        "description": "An artist that the project links.",
+        "properties": {
+          "credited": {
+            "description": "True when the public pages name the artist.",
+            "title": "Credited",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "credited"
+        ],
+        "title": "ReleaseArtistOut",
+        "type": "object"
+      },
       "ReleaseFollowUpOut": {
         "additionalProperties": true,
         "description": "The default follow-up comment of the main video and of a Reel, with the release page link.",
@@ -14717,6 +15692,14 @@
             ],
             "title": "Allowed Transitions"
           },
+          "artists": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReleaseArtistOut"
+            },
+            "title": "Artists",
+            "type": "array"
+          },
           "audio_preview_media_id": {
             "anyOf": [
               {
@@ -14728,12 +15711,18 @@
             ],
             "title": "Audio Preview Media Id"
           },
+          "coming_soon": {
+            "default": false,
+            "title": "Coming Soon",
+            "type": "boolean"
+          },
           "effective_phase": {
             "anyOf": [
               {
                 "enum": [
                   "private",
                   "scheduled_public",
+                  "coming_soon",
                   "live_public",
                   "discarded"
                 ],
@@ -14754,6 +15743,18 @@
                 "type": "null"
               }
             ]
+          },
+          "page_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The permanent address of the release page, also while nothing answers there.",
+            "title": "Page Url"
           },
           "public_since": {
             "anyOf": [
@@ -14787,11 +15788,25 @@
                 "type": "null"
               }
             ],
+            "description": "The address of the release page while it is on.",
             "title": "Public Url"
           },
           "published_public": {
             "title": "Published Public",
             "type": "boolean"
+          },
+          "release_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the page opens, or null without a date.",
+            "title": "Release At"
           }
         },
         "required": [
@@ -17689,6 +18704,48 @@
         "title": "SaveAssemblyRequest",
         "type": "object"
       },
+      "SaveSiteFilesRequest": {
+        "additionalProperties": false,
+        "description": "Save a new version from an older one and some changed files.",
+        "properties": {
+          "base_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version to change. Null starts empty.",
+            "title": "Base Version Id"
+          },
+          "delete": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 2000,
+            "title": "Delete",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Note",
+            "type": "string"
+          },
+          "put": {
+            "items": {
+              "$ref": "#/components/schemas/PutFile"
+            },
+            "maxItems": 500,
+            "title": "Put",
+            "type": "array"
+          }
+        },
+        "title": "SaveSiteFilesRequest",
+        "type": "object"
+      },
       "SearchItemOut": {
         "additionalProperties": true,
         "description": "A project or an asset that matches a name.",
@@ -18187,6 +19244,766 @@
           "provider"
         ],
         "title": "SimulatedTarget",
+        "type": "object"
+      },
+      "SiteAssetOut": {
+        "additionalProperties": true,
+        "description": "The asset that a website is about.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "kind"
+        ],
+        "title": "SiteAssetOut",
+        "type": "object"
+      },
+      "SiteDataResponse": {
+        "additionalProperties": true,
+        "description": "The public data that the website gets.",
+        "properties": {
+          "release": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicReleaseDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "site": {
+            "$ref": "#/components/schemas/PublicSite"
+          }
+        },
+        "required": [
+          "site"
+        ],
+        "title": "SiteDataResponse",
+        "type": "object"
+      },
+      "SiteDomainOut": {
+        "additionalProperties": true,
+        "description": "A custom domain. `verified` waits for its certificate, `active` works.",
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "primary": {
+            "title": "Primary",
+            "type": "boolean"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/DnsRecordOut"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "pending",
+              "verified",
+              "active",
+              "disconnected"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "domain",
+          "state",
+          "primary",
+          "problem",
+          "records"
+        ],
+        "title": "SiteDomainOut",
+        "type": "object"
+      },
+      "SiteFileOut": {
+        "additionalProperties": true,
+        "description": "A file of a version.",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "size",
+          "type",
+          "sha256"
+        ],
+        "title": "SiteFileOut",
+        "type": "object"
+      },
+      "SiteFileResponse": {
+        "additionalProperties": true,
+        "description": "The text of a file.",
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "content"
+        ],
+        "title": "SiteFileResponse",
+        "type": "object"
+      },
+      "SiteFilesResponse": {
+        "additionalProperties": true,
+        "description": "The files of a version.",
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SiteFileOut"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "SiteFilesResponse",
+        "type": "object"
+      },
+      "SiteGuideResponse": {
+        "additionalProperties": true,
+        "description": "How to build a website, in Markdown.",
+        "properties": {
+          "guide": {
+            "title": "Guide",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guide"
+        ],
+        "title": "SiteGuideResponse",
+        "type": "object"
+      },
+      "SiteLink": {
+        "additionalProperties": false,
+        "description": "A link that the website shows, such as a profile on a network.",
+        "properties": {
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "platform": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "title": "Platform",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2048,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "label",
+          "url"
+        ],
+        "title": "SiteLink",
+        "type": "object"
+      },
+      "SiteLinkOut": {
+        "additionalProperties": true,
+        "description": "A link that the website shows.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "label",
+          "url"
+        ],
+        "title": "SiteLinkOut",
+        "type": "object"
+      },
+      "SiteListResponse": {
+        "additionalProperties": true,
+        "description": "The websites of the workspace.",
+        "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The platform domain. Null: this instance has no websites.",
+            "title": "Domain"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SiteListResponse",
+        "type": "object"
+      },
+      "SiteOut": {
+        "additionalProperties": true,
+        "description": "A website.",
+        "properties": {
+          "asset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteAssetOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "contact_enabled": {
+            "title": "Contact Enabled",
+            "type": "boolean"
+          },
+          "css": {
+            "title": "Css",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/components/schemas/SiteDomainOut"
+            },
+            "title": "Domains",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "host": {
+            "description": "The main address. The others redirect to it.",
+            "title": "Host",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/SiteLinkOut"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "live_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version that visitors get.",
+            "title": "Live Version Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "online": {
+            "description": "Visitors reach a version, also while the next one is published or failed.",
+            "title": "Online",
+            "type": "boolean"
+          },
+          "pending_contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Contact Email"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "off",
+              "publishing",
+              "live",
+              "failed",
+              "suspended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "theme": {
+            "$ref": "#/components/schemas/SiteThemeOut"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The chosen version.",
+            "title": "Version Id"
+          },
+          "versions": {
+            "description": "The newest first.",
+            "items": {
+              "$ref": "#/components/schemas/SiteVersionOut"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "host",
+          "url",
+          "status",
+          "problem",
+          "online",
+          "enabled",
+          "title",
+          "description",
+          "links",
+          "theme",
+          "css",
+          "contact_enabled",
+          "versions",
+          "domains"
+        ],
+        "title": "SiteOut",
+        "type": "object"
+      },
+      "SitePreviewResponse": {
+        "additionalProperties": true,
+        "description": "A private link to a version. It works for one hour.",
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "SitePreviewResponse",
+        "type": "object"
+      },
+      "SiteReleaseOut": {
+        "additionalProperties": true,
+        "description": "A release that can appear on the website.",
+        "properties": {
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "phase": {
+            "enum": [
+              "private",
+              "scheduled_public",
+              "coming_soon",
+              "live_public",
+              "discarded"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "release_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release At"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "youtube_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Youtube Id"
+          }
+        },
+        "required": [
+          "project_id",
+          "title",
+          "phase",
+          "hidden"
+        ],
+        "title": "SiteReleaseOut",
+        "type": "object"
+      },
+      "SiteReleaseRequest": {
+        "additionalProperties": false,
+        "description": "Show a release differently on one website.",
+        "properties": {
+          "hidden": {
+            "default": false,
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "youtube_id": {
+            "anyOf": [
+              {
+                "pattern": "^[a-zA-Z0-9_-]{11}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Another YouTube video, for example of the artist's own channel.",
+            "title": "Youtube Id"
+          }
+        },
+        "title": "SiteReleaseRequest",
+        "type": "object"
+      },
+      "SiteReleasesResponse": {
+        "additionalProperties": true,
+        "description": "The releases of the website.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SiteReleaseOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SiteReleasesResponse",
+        "type": "object"
+      },
+      "SiteResponse": {
+        "additionalProperties": true,
+        "description": "One website.",
+        "properties": {
+          "site": {
+            "$ref": "#/components/schemas/SiteOut"
+          }
+        },
+        "required": [
+          "site"
+        ],
+        "title": "SiteResponse",
+        "type": "object"
+      },
+      "SiteTheme": {
+        "additionalProperties": false,
+        "description": "The colors and the font of the release pages.",
+        "properties": {
+          "accent": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
+          "font": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "pattern": "^[A-Za-z0-9 ,'\\\"_-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A CSS font-family value.",
+            "title": "Font"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "pattern": "^#[0-9a-fA-F]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "SiteTheme",
+        "type": "object"
+      },
+      "SiteThemeOut": {
+        "additionalProperties": true,
+        "description": "The colors and the font of the release pages.",
+        "properties": {
+          "accent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accent"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
+          "font": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Font"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "SiteThemeOut",
+        "type": "object"
+      },
+      "SiteVersionOut": {
+        "additionalProperties": true,
+        "description": "One upload. It never changes.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "file_count": {
+            "title": "File Count",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "note",
+          "size_bytes",
+          "file_count",
+          "created_at",
+          "created_by"
+        ],
+        "title": "SiteVersionOut",
+        "type": "object"
+      },
+      "SiteVersionResponse": {
+        "additionalProperties": true,
+        "description": "A saved version.",
+        "properties": {
+          "version": {
+            "$ref": "#/components/schemas/SiteVersionOut"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "SiteVersionResponse",
         "type": "object"
       },
       "SlotClashOut": {
@@ -21283,6 +23100,18 @@
             "title": "Clear Version Of",
             "type": "boolean"
           },
+          "coming_soon": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Before the release, show the page with the title, artists, cover, date, and store links.",
+            "title": "Coming Soon"
+          },
           "cover_media_id": {
             "anyOf": [
               {
@@ -21422,7 +23251,7 @@
                 "items": {
                   "type": "string"
                 },
-                "maxItems": 20,
+                "maxItems": 200,
                 "type": "array"
               },
               {
@@ -21441,6 +23270,7 @@
                 "type": "null"
               }
             ],
+            "description": "The switch of the release page. The page opens when the release happens.",
             "title": "Published Public"
           },
           "stages": {
@@ -21513,6 +23343,22 @@
               }
             ],
             "title": "Title"
+          },
+          "uncredited_artist_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The linked artists that the public pages do not name, for example a cameo. Their own websites leave the release out. The list replaces the old one.",
+            "title": "Uncredited Artist Ids"
           },
           "version_label": {
             "anyOf": [
@@ -21892,6 +23738,115 @@
           }
         },
         "title": "UpdateShotRequest",
+        "type": "object"
+      },
+      "UpdateSiteRequest": {
+        "additionalProperties": false,
+        "description": "Change a website. A field that is left out stays.",
+        "properties": {
+          "contact_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Turn the contact form on. Messages go to your verified email address, unless another one is confirmed.",
+            "title": "Contact Enabled"
+          },
+          "css": {
+            "anyOf": [
+              {
+                "maxLength": 100000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "More CSS for the release pages, after `theme`.",
+            "title": "Css"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "False takes the website offline.",
+            "title": "Enabled"
+          },
+          "links": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SiteLink"
+                },
+                "maxItems": 30,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Links"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A new name below scenes.show. The old one redirects for ever.",
+            "title": "Name"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SiteTheme"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The colors and the font of the release pages."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "UpdateSiteRequest",
         "type": "object"
       },
       "UpdateSlotRequest": {
@@ -23268,6 +25223,8 @@
               "render",
               "browser",
               "transcode",
+              "model",
+              "assembly",
               "video",
               "image",
               "audio",
@@ -23529,6 +25486,20 @@
             "description": "The work that fails on this worker.",
             "title": "Problem"
           },
+          "public_kinds": {
+            "description": "What it also does for all other workspaces.",
+            "items": {
+              "enum": [
+                "transcode",
+                "demucs",
+                "simplify",
+                "assemble"
+              ],
+              "type": "string"
+            },
+            "title": "Public Kinds",
+            "type": "array"
+          },
           "ram_mib": {
             "anyOf": [
               {
@@ -23569,6 +25540,7 @@
           "hardware",
           "enabled",
           "options",
+          "public_kinds",
           "auto_pickup",
           "idle_only",
           "availability",
@@ -23680,6 +25652,16 @@
             "title": "Publish Role",
             "type": "string"
           },
+          "release_page_on_publish": {
+            "description": "True when a publication of the main video turns the release page on.",
+            "title": "Release Page On Publish",
+            "type": "boolean"
+          },
+          "release_pages_default": {
+            "description": "True when a new project starts with its release page on.",
+            "title": "Release Pages Default",
+            "type": "boolean"
+          },
           "release_time": {
             "format": "time",
             "title": "Release Time",
@@ -23741,6 +25723,8 @@
           "auto_purge_rejected",
           "popster_connected",
           "public_catalog_enabled",
+          "release_pages_default",
+          "release_page_on_publish",
           "release_timezone",
           "release_time",
           "publish_role",
@@ -25549,7 +27533,7 @@
     },
     "/api/v1/compute/jobs": {
       "post": {
-        "description": "Run one operation on a trusted file on the paired machines. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
+        "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
         "operationId": "queue_compute_job_api_v1_compute_jobs_post",
         "requestBody": {
           "content": {
@@ -25591,7 +27575,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Run one operation on a trusted file on the paired machines. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
+          "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
           "name": "queue_compute_job",
           "open_world": true
         }
@@ -28875,7 +30859,7 @@
         }
       },
       "patch": {
-        "description": "Update project metadata (a JSON merge patch: objects merge, null removes a key), stages, release date, status, or the version link. A status of ready, completed, or discarded needs the `decide` capability; a change of `published_public` needs the `publish` capability. Leaving `in_progress` releases the media of rejected non-music revisions; the files stay restorable for 7 days. `version_of_project_id` makes the project a version of an original (it needs a `version_label`; 409 when the target is a version, the project has versions, or another version has the label); `clear_version_of` removes the link and keeps the label; `version_label: \"\"` clears the label of a project without a link.",
+        "description": "Update project metadata (a JSON merge patch: objects merge, null removes a key), stages, release date, status, or the version link. A status of ready, completed, or discarded needs the `decide` capability; a change of `published_public`, `coming_soon`, or `uncredited_artist_ids` needs the `publish` capability. Leaving `in_progress` releases the media of rejected non-music revisions; the files stay restorable for 7 days. `version_of_project_id` makes the project a version of an original (it needs a `version_label`; 409 when the target is a version, the project has versions, or another version has the label); `clear_version_of` removes the link and keeps the label; `version_label: \"\"` clears the label of a project without a link.",
         "operationId": "update_project_api_v1_projects__project_id__patch",
         "parameters": [
           {
@@ -28939,7 +30923,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Update project metadata (a JSON merge patch: objects merge, null removes a key), stages, release date, status, or the version link. A status of ready, completed, or discarded needs the `decide` capability; a change of `published_public` needs the `publish` capability. Leaving `in_progress` releases the media of rejected non-music revisions; the files stay restorable for 7 days. `version_of_project_id` makes the project a version of an original (it needs a `version_label`; 409 when the target is a version, the project has versions, or another version has the label); `clear_version_of` removes the link and keeps the label; `version_label: \"\"` clears the label of a project without a link.",
+          "description": "Update project metadata (a JSON merge patch: objects merge, null removes a key), stages, release date, status, or the version link. A status of ready, completed, or discarded needs the `decide` capability; a change of `published_public`, `coming_soon`, or `uncredited_artist_ids` needs the `publish` capability. Leaving `in_progress` releases the media of rejected non-music revisions; the files stay restorable for 7 days. `version_of_project_id` makes the project a version of an original (it needs a `version_label`; 409 when the target is a version, the project has versions, or another version has the label); `clear_version_of` removes the link and keeps the label; `version_label: \"\"` clears the label of a project without a link.",
           "name": "update_project"
         }
       }
@@ -30843,7 +32827,7 @@
     },
     "/api/v1/projects/{project_id}/vocal-stem": {
       "post": {
-        "description": "Get a saved vocal stem for the current Timeline master or queue local Demucs separation. Repeated requests for the same master reuse its open job.",
+        "description": "Get a saved vocal stem for the current Timeline master or queue the separation on a worker. Repeated requests for the same master reuse its open job.",
         "operationId": "request_vocal_stem_api_v1_projects__project_id__vocal_stem_post",
         "parameters": [
           {
@@ -30894,7 +32878,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Get a saved vocal stem for the current Timeline master or queue local Demucs separation. Repeated requests for the same master reuse its open job.",
+          "description": "Get a saved vocal stem for the current Timeline master or queue the separation on a worker. Repeated requests for the same master reuse its open job.",
           "name": "request_vocal_stem"
         }
       }
@@ -32024,6 +34008,1090 @@
         "x-mcp": {
           "description": "Update one shot's timing, notes, metadata, reel camera keyframes, or effects. `effects` and `metadata` replace the whole object; `effects_patch` and `metadata_patch` are JSON merge patches (null removes a key). Send expected_row_version to get 409 when the shot changed.",
           "name": "update_shot"
+        }
+      }
+    },
+    "/api/v1/sites": {
+      "get": {
+        "description": "List the public websites of the workspace and of its artists: address, status, versions, domains, theme and contact form. Read `studio_read_website_guide` before you build one.",
+        "operationId": "list_sites_api_v1_sites_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Sites",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "List the public websites of the workspace and of its artists: address, status, versions, domains, theme and contact form. Read `studio_read_website_guide` before you build one.",
+          "name": "list_websites"
+        }
+      },
+      "post": {
+        "description": "Reserve the address of a website for the workspace, or with `asset_id` for an artist. The website stays offline until a version is published.",
+        "operationId": "create_site_api_v1_sites_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Site",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Reserve the address of a website for the workspace, or with `asset_id` for an artist. The website stays offline until a version is published.",
+          "name": "create_website"
+        }
+      }
+    },
+    "/api/v1/sites/guide": {
+      "get": {
+        "description": "Read how to build a website: the file rules, the public data with examples, the browser library, SEO, release pages, and the steps to save, preview and publish.",
+        "operationId": "read_guide_api_v1_sites_guide_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteGuideResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Guide",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Read how to build a website: the file rules, the public data with examples, the browser library, SEO, release pages, and the steps to save, preview and publish.",
+          "name": "read_website_guide"
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}": {
+      "get": {
+        "description": "Read one website with its status, versions and domains. After a publication, `status` is `publishing` until the website is live.",
+        "operationId": "read_site_api_v1_sites__site_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Site",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Read one website with its status, versions and domains. After a publication, `status` is `publishing` until the website is live.",
+          "name": "read_website"
+        }
+      },
+      "patch": {
+        "description": "Change the title, description, links, release page theme, contact form, name, or turn the website on or off.",
+        "operationId": "update_site_api_v1_sites__site_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Site",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Change the title, description, links, release page theme, contact form, name, or turn the website on or off.",
+          "name": "update_website",
+          "open_world": true
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/contact": {
+      "post": {
+        "description": "Send the messages of the contact form to another address. That address gets a six-digit code; confirm it with `studio_confirm_website_contact`. Your own verified address needs no code.",
+        "operationId": "set_contact_api_v1_sites__site_id__contact_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactAddressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Contact",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Send the messages of the contact form to another address. That address gets a six-digit code; confirm it with `studio_confirm_website_contact`. Your own verified address needs no code.",
+          "name": "set_website_contact",
+          "open_world": true
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/contact/confirm": {
+      "post": {
+        "description": "Confirm a new contact address with its code.",
+        "operationId": "confirm_contact_api_v1_sites__site_id__contact_confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmContactRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Contact",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Confirm a new contact address with its code.",
+          "name": "confirm_website_contact"
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/data": {
+      "get": {
+        "description": "Read the public data that the website gets now: `/_scenes/site.json`, and with `release` also `/_scenes/releases/<slug>.json`.",
+        "operationId": "read_site_data_api_v1_sites__site_id__data_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The slug of a release.",
+            "in": "query",
+            "name": "release",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The slug of a release.",
+              "title": "Release"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteDataResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Site Data",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Read the public data that the website gets now: `/_scenes/site.json`, and with `release` also `/_scenes/releases/<slug>.json`.",
+          "name": "read_website_data"
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/domains": {
+      "post": {
+        "description": "Connect a custom domain. The answer has the DNS records that its owner must create. Scenes checks them each minute and gets the certificate.",
+        "operationId": "add_site_domain_api_v1_sites__site_id__domains_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDomainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Site Domain",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Connect a custom domain. The answer has the DNS records that its owner must create. Scenes checks them each minute and gets the certificate.",
+          "name": "add_website_domain",
+          "open_world": true
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/domains/{domain_id}": {
+      "delete": {
+        "description": "Disconnect a custom domain. The scenes.show address keeps working.",
+        "operationId": "remove_site_domain_api_v1_sites__site_id__domains__domain_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Site Domain",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Disconnect a custom domain. The scenes.show address keeps working.",
+          "destructive": true,
+          "name": "remove_website_domain",
+          "open_world": true
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/domains/{domain_id}/check": {
+      "post": {
+        "description": "Check the DNS records of a custom domain now.",
+        "operationId": "check_site_domain_api_v1_sites__site_id__domains__domain_id__check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "domain_id",
+            "required": true,
+            "schema": {
+              "title": "Domain Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Site Domain",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Check the DNS records of a custom domain now.",
+          "name": "check_website_domain"
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/files": {
+      "post": {
+        "description": "Save a new version of a website from a base version: `put` adds or replaces files (text, base64, or a workspace image by `media_id`), `delete` removes paths. The new version is not live until you publish it.",
+        "operationId": "save_files_api_v1_sites__site_id__files_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSiteFilesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteVersionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Files",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Save a new version of a website from a base version: `put` adds or replaces files (text, base64, or a workspace image by `media_id`), `delete` removes paths. The new version is not live until you publish it.",
+          "name": "save_website_files"
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/preview": {
+      "post": {
+        "description": "Get a private link to a version with the current public data and release pages. It works for one hour.",
+        "operationId": "preview_site_api_v1_sites__site_id__preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewSiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitePreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Site",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Get a private link to a version with the current public data and release pages. It works for one hour.",
+          "name": "preview_website"
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/primary": {
+      "post": {
+        "description": "Choose the main address: an active domain, or the scenes.show address without `domain_id`. The other addresses redirect to it.",
+        "operationId": "use_site_domain_api_v1_sites__site_id__primary_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrimaryAddressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Use Site Domain",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Choose the main address: an active domain, or the scenes.show address without `domain_id`. The other addresses redirect to it.",
+          "name": "set_website_domain",
+          "open_world": true
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/publish": {
+      "post": {
+        "description": "Make a version live and turn the website on. Publish an older version to roll back.",
+        "operationId": "publish_site_api_v1_sites__site_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishSiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Site",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Make a version live and turn the website on. Publish an older version to roll back.",
+          "name": "publish_website",
+          "open_world": true
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/releases": {
+      "get": {
+        "description": "List the releases that belong on a website: every project with its release page on, and for an artist the ones that link and credit the artist. `hidden` and `youtube_id` apply to this website only.",
+        "operationId": "list_site_releases_api_v1_sites__site_id__releases_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteReleasesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Site Releases",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "List the releases that belong on a website: every project with its release page on, and for an artist the ones that link and credit the artist. `hidden` and `youtube_id` apply to this website only.",
+          "name": "list_website_releases"
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/releases/{project_id}": {
+      "put": {
+        "description": "Hide a release on one website, or show another YouTube video there, for example the one on the artist's own channel.",
+        "operationId": "update_site_release_api_v1_sites__site_id__releases__project_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteReleaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Site Release",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Hide a release on one website, or show another YouTube video there, for example the one on the artist's own channel.",
+          "name": "update_website_release",
+          "open_world": true
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/versions": {
+      "post": {
+        "description": "Save a ZIP with the complete website as a new version. It is not live yet.",
+        "operationId": "upload_version_api_v1_sites__site_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "note",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 300,
+              "title": "Note",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteVersionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Version",
+        "x-access": "administer",
+        "x-client": true
+      }
+    },
+    "/api/v1/sites/{site_id}/versions/{version_id}/archive": {
+      "get": {
+        "description": "Download a version as the ZIP that made it.",
+        "operationId": "download_version_api_v1_sites__site_id__versions__version_id__archive_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Version",
+        "x-access": "administer",
+        "x-client": true
+      }
+    },
+    "/api/v1/sites/{site_id}/versions/{version_id}/file": {
+      "get": {
+        "description": "Read a text file (HTML, CSS, JavaScript, JSON, SVG) of a website version.",
+        "operationId": "read_text_file_api_v1_sites__site_id__versions__version_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "path",
+            "required": true,
+            "schema": {
+              "maxLength": 300,
+              "title": "Path",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteFileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Text File",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Read a text file (HTML, CSS, JavaScript, JSON, SVG) of a website version.",
+          "name": "read_website_file"
+        }
+      }
+    },
+    "/api/v1/sites/{site_id}/versions/{version_id}/files": {
+      "get": {
+        "description": "List the files of a website version.",
+        "operationId": "list_files_api_v1_sites__site_id__versions__version_id__files_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "title": "Site Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteFilesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Files",
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "List the files of a website version.",
+          "name": "list_website_files"
         }
       }
     },

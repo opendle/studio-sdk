@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from studio_sdk._base import BaseClient, _body, _object, _segment
 from studio_sdk.models import (
+    AddDomainRequest,
     ArtistAccountsRequest,
     AudioClipListResponse,
     AudioClipResponse,
@@ -16,6 +17,8 @@ from studio_sdk.models import (
     BulkShotsRequest,
     ChannelTagsOut,
     ComputeRequest,
+    ConfirmContactRequest,
+    ContactAddressRequest,
     CreateAgentRemarkRequest,
     CreateAssetItemRequest,
     CreateAssetLinkRequest,
@@ -26,6 +29,7 @@ from studio_sdk.models import (
     CreateProjectVersionRequest,
     CreateRevisionRequest,
     CreateRevisionResponse,
+    CreateSiteRequest,
     CreateSongDraftBatch,
     CreateSubgroupRequest,
     CutResponse,
@@ -56,6 +60,8 @@ from studio_sdk.models import (
     PinRevisionCameraRequest,
     PlanReleaseRequest,
     PlanReleaseResponse,
+    PreviewSiteRequest,
+    PrimaryAddressRequest,
     ProductReport,
     ProjectDetailResponse,
     ProjectReferencesResponse,
@@ -64,6 +70,7 @@ from studio_sdk.models import (
     PublishingArtistOut,
     PublishingSettingsPatch,
     PublishingSettingsResponse,
+    PublishSiteRequest,
     PublishToPopsterRequest,
     RebuildProxyRequest,
     RecordCostRequest,
@@ -90,12 +97,23 @@ from studio_sdk.models import (
     RevisionListResponse,
     RevisionResponse,
     SaveAssemblyRequest,
+    SaveSiteFilesRequest,
     SearchResponse,
     SelectAssetItemRequest,
     SelectRevisionRequest,
     SetGpuDraftRequest,
     SetGpuResolutionRequest,
     ShareAssetWorkspaceRequest,
+    SiteDataResponse,
+    SiteFileResponse,
+    SiteFilesResponse,
+    SiteGuideResponse,
+    SiteListResponse,
+    SitePreviewResponse,
+    SiteReleaseRequest,
+    SiteReleasesResponse,
+    SiteResponse,
+    SiteVersionResponse,
     SongDraft,
     SongDraftBatchDetail,
     SongDraftBatches,
@@ -118,6 +136,7 @@ from studio_sdk.models import (
     UpdateProjectRequest,
     UpdateRevisionRequest,
     UpdateShotRequest,
+    UpdateSiteRequest,
     UpdateSlotRequest,
     UpdateSubgroupRequest,
     UploadSessionOut,
@@ -556,7 +575,7 @@ class Operations(BaseClient):
     def queue_compute_job(
         self, body: ComputeRequest | Mapping[str, Any]
     ) -> dict[str, Any]:
-        """Run one operation on a trusted file on the paired machines. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.
+        """Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.
 
         `POST /api/v1/compute/jobs`
         """
@@ -1299,7 +1318,7 @@ class Operations(BaseClient):
     def update_project(
         self, project_id: str, body: UpdateProjectRequest | Mapping[str, Any]
     ) -> dict[str, Any]:
-        """Update project metadata (a JSON merge patch: objects merge, null removes a key), stages, release date, status, or the version link. A status of ready, completed, or discarded needs the `decide` capability; a change of `published_public` needs the `publish` capability. Leaving `in_progress` releases the media of rejected non-music revisions; the files stay restorable for 7 days. `version_of_project_id` makes the project a version of an original (it needs a `version_label`; 409 when the target is a version, the project has versions, or another version has the label); `clear_version_of` removes the link and keeps the label; `version_label: ""` clears the label of a project without a link.
+        """Update project metadata (a JSON merge patch: objects merge, null removes a key), stages, release date, status, or the version link. A status of ready, completed, or discarded needs the `decide` capability; a change of `published_public`, `coming_soon`, or `uncredited_artist_ids` needs the `publish` capability. Leaving `in_progress` releases the media of rejected non-music revisions; the files stay restorable for 7 days. `version_of_project_id` makes the project a version of an original (it needs a `version_label`; 409 when the target is a version, the project has versions, or another version has the label); `clear_version_of` removes the link and keeps the label; `version_label: ""` clears the label of a project without a link.
 
         `PATCH /api/v1/projects/{project_id}`
         """
@@ -1770,7 +1789,7 @@ class Operations(BaseClient):
     def request_vocal_stem(
         self, project_id: str, body: VocalStemRequest | Mapping[str, Any]
     ) -> VocalStemResponse:
-        """Get a saved vocal stem for the current Timeline master or queue local Demucs separation. Repeated requests for the same master reuse its open job.
+        """Get a saved vocal stem for the current Timeline master or queue the separation on a worker. Repeated requests for the same master reuse its open job.
 
         `POST /api/v1/projects/{project_id}/vocal-stem`
         """
@@ -2025,6 +2044,278 @@ class Operations(BaseClient):
         `DELETE /api/v1/shots/{shot_id}`
         """
         self._call("DELETE", f"/api/v1/shots/{_segment(shot_id)}")
+
+    def list_websites(self) -> SiteListResponse:
+        """List the public websites of the workspace and of its artists: address, status, versions, domains, theme and contact form. Read `studio_read_website_guide` before you build one. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/sites`
+        """
+        return SiteListResponse.model_validate(self._call("GET", "/api/v1/sites"))
+
+    def create_website(
+        self, body: CreateSiteRequest | Mapping[str, Any]
+    ) -> SiteResponse:
+        """Reserve the address of a website for the workspace, or with `asset_id` for an artist. The website stays offline until a version is published. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites`
+        """
+        return SiteResponse.model_validate(
+            self._call("POST", "/api/v1/sites", body=_body(CreateSiteRequest, body))
+        )
+
+    def read_website_guide(self) -> SiteGuideResponse:
+        """Read how to build a website: the file rules, the public data with examples, the browser library, SEO, release pages, and the steps to save, preview and publish. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/sites/guide`
+        """
+        return SiteGuideResponse.model_validate(
+            self._call("GET", "/api/v1/sites/guide")
+        )
+
+    def read_website(self, site_id: str) -> SiteResponse:
+        """Read one website with its status, versions and domains. After a publication, `status` is `publishing` until the website is live. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/sites/{site_id}`
+        """
+        return SiteResponse.model_validate(
+            self._call("GET", f"/api/v1/sites/{_segment(site_id)}")
+        )
+
+    def update_website(
+        self, site_id: str, body: UpdateSiteRequest | Mapping[str, Any]
+    ) -> SiteResponse:
+        """Change the title, description, links, release page theme, contact form, name, or turn the website on or off. Needs the `administer` capability (role `admin`).
+
+        `PATCH /api/v1/sites/{site_id}`
+        """
+        return SiteResponse.model_validate(
+            self._call(
+                "PATCH",
+                f"/api/v1/sites/{_segment(site_id)}",
+                body=_body(UpdateSiteRequest, body),
+            )
+        )
+
+    def set_website_contact(
+        self, site_id: str, body: ContactAddressRequest | Mapping[str, Any]
+    ) -> SiteResponse:
+        """Send the messages of the contact form to another address. That address gets a six-digit code; confirm it with `studio_confirm_website_contact`. Your own verified address needs no code. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites/{site_id}/contact`
+        """
+        return SiteResponse.model_validate(
+            self._call(
+                "POST",
+                f"/api/v1/sites/{_segment(site_id)}/contact",
+                body=_body(ContactAddressRequest, body),
+            )
+        )
+
+    def confirm_website_contact(
+        self, site_id: str, body: ConfirmContactRequest | Mapping[str, Any]
+    ) -> SiteResponse:
+        """Confirm a new contact address with its code. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites/{site_id}/contact/confirm`
+        """
+        return SiteResponse.model_validate(
+            self._call(
+                "POST",
+                f"/api/v1/sites/{_segment(site_id)}/contact/confirm",
+                body=_body(ConfirmContactRequest, body),
+            )
+        )
+
+    def read_website_data(
+        self, site_id: str, *, release: str | None = None
+    ) -> SiteDataResponse:
+        """Read the public data that the website gets now: `/_scenes/site.json`, and with `release` also `/_scenes/releases/<slug>.json`. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/sites/{site_id}/data`
+        """
+        return SiteDataResponse.model_validate(
+            self._call(
+                "GET",
+                f"/api/v1/sites/{_segment(site_id)}/data",
+                params={"release": release},
+            )
+        )
+
+    def add_website_domain(
+        self, site_id: str, body: AddDomainRequest | Mapping[str, Any]
+    ) -> SiteResponse:
+        """Connect a custom domain. The answer has the DNS records that its owner must create. Scenes checks them each minute and gets the certificate. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites/{site_id}/domains`
+        """
+        return SiteResponse.model_validate(
+            self._call(
+                "POST",
+                f"/api/v1/sites/{_segment(site_id)}/domains",
+                body=_body(AddDomainRequest, body),
+            )
+        )
+
+    def remove_website_domain(self, site_id: str, domain_id: str) -> SiteResponse:
+        """Disconnect a custom domain. The scenes.show address keeps working. Needs the `administer` capability (role `admin`).
+
+        `DELETE /api/v1/sites/{site_id}/domains/{domain_id}`
+        """
+        return SiteResponse.model_validate(
+            self._call(
+                "DELETE",
+                f"/api/v1/sites/{_segment(site_id)}/domains/{_segment(domain_id)}",
+            )
+        )
+
+    def check_website_domain(self, site_id: str, domain_id: str) -> SiteResponse:
+        """Check the DNS records of a custom domain now. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites/{site_id}/domains/{domain_id}/check`
+        """
+        return SiteResponse.model_validate(
+            self._call(
+                "POST",
+                f"/api/v1/sites/{_segment(site_id)}/domains/{_segment(domain_id)}/check",
+            )
+        )
+
+    def save_website_files(
+        self, site_id: str, body: SaveSiteFilesRequest | Mapping[str, Any]
+    ) -> SiteVersionResponse:
+        """Save a new version of a website from a base version: `put` adds or replaces files (text, base64, or a workspace image by `media_id`), `delete` removes paths. The new version is not live until you publish it. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites/{site_id}/files`
+        """
+        return SiteVersionResponse.model_validate(
+            self._call(
+                "POST",
+                f"/api/v1/sites/{_segment(site_id)}/files",
+                body=_body(SaveSiteFilesRequest, body),
+            )
+        )
+
+    def preview_website(
+        self, site_id: str, body: PreviewSiteRequest | Mapping[str, Any]
+    ) -> SitePreviewResponse:
+        """Get a private link to a version with the current public data and release pages. It works for one hour. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites/{site_id}/preview`
+        """
+        return SitePreviewResponse.model_validate(
+            self._call(
+                "POST",
+                f"/api/v1/sites/{_segment(site_id)}/preview",
+                body=_body(PreviewSiteRequest, body),
+            )
+        )
+
+    def set_website_domain(
+        self, site_id: str, body: PrimaryAddressRequest | Mapping[str, Any]
+    ) -> SiteResponse:
+        """Choose the main address: an active domain, or the scenes.show address without `domain_id`. The other addresses redirect to it. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites/{site_id}/primary`
+        """
+        return SiteResponse.model_validate(
+            self._call(
+                "POST",
+                f"/api/v1/sites/{_segment(site_id)}/primary",
+                body=_body(PrimaryAddressRequest, body),
+            )
+        )
+
+    def publish_website(
+        self, site_id: str, body: PublishSiteRequest | Mapping[str, Any]
+    ) -> SiteResponse:
+        """Make a version live and turn the website on. Publish an older version to roll back. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites/{site_id}/publish`
+        """
+        return SiteResponse.model_validate(
+            self._call(
+                "POST",
+                f"/api/v1/sites/{_segment(site_id)}/publish",
+                body=_body(PublishSiteRequest, body),
+            )
+        )
+
+    def list_website_releases(self, site_id: str) -> SiteReleasesResponse:
+        """List the releases that belong on a website: every project with its release page on, and for an artist the ones that link and credit the artist. `hidden` and `youtube_id` apply to this website only. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/sites/{site_id}/releases`
+        """
+        return SiteReleasesResponse.model_validate(
+            self._call("GET", f"/api/v1/sites/{_segment(site_id)}/releases")
+        )
+
+    def update_website_release(
+        self,
+        site_id: str,
+        project_id: str,
+        body: SiteReleaseRequest | Mapping[str, Any],
+    ) -> None:
+        """Hide a release on one website, or show another YouTube video there, for example the one on the artist's own channel. Needs the `administer` capability (role `admin`).
+
+        `PUT /api/v1/sites/{site_id}/releases/{project_id}`
+        """
+        self._call(
+            "PUT",
+            f"/api/v1/sites/{_segment(site_id)}/releases/{_segment(project_id)}",
+            body=_body(SiteReleaseRequest, body),
+        )
+
+    def upload_version(
+        self, site_id: str, *, note: str | None = None
+    ) -> SiteVersionResponse:
+        """Save a ZIP with the complete website as a new version. It is not live yet. Needs the `administer` capability (role `admin`).
+
+        `POST /api/v1/sites/{site_id}/versions`
+        """
+        return SiteVersionResponse.model_validate(
+            self._call(
+                "POST",
+                f"/api/v1/sites/{_segment(site_id)}/versions",
+                params={"note": note},
+            )
+        )
+
+    def download_version(self, site_id: str, version_id: str) -> None:
+        """Download a version as the ZIP that made it. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/sites/{site_id}/versions/{version_id}/archive`
+        """
+        self._call(
+            "GET",
+            f"/api/v1/sites/{_segment(site_id)}/versions/{_segment(version_id)}/archive",
+        )
+
+    def read_website_file(
+        self, site_id: str, version_id: str, *, path: str
+    ) -> SiteFileResponse:
+        """Read a text file (HTML, CSS, JavaScript, JSON, SVG) of a website version. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/sites/{site_id}/versions/{version_id}/file`
+        """
+        return SiteFileResponse.model_validate(
+            self._call(
+                "GET",
+                f"/api/v1/sites/{_segment(site_id)}/versions/{_segment(version_id)}/file",
+                params={"path": path},
+            )
+        )
+
+    def list_website_files(self, site_id: str, version_id: str) -> SiteFilesResponse:
+        """List the files of a website version. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/sites/{site_id}/versions/{version_id}/files`
+        """
+        return SiteFilesResponse.model_validate(
+            self._call(
+                "GET",
+                f"/api/v1/sites/{_segment(site_id)}/versions/{_segment(version_id)}/files",
+            )
+        )
 
     def list_song_draft_batches(
         self, *, limit: int | None = None, offset: int | None = None

@@ -18,6 +18,7 @@ from studio_sdk.models import (
     MediaOut,
     MeResponse,
     RevisionFileIn,
+    SiteVersionResponse,
 )
 from studio_sdk.transfer import sha256_file
 from studio_sdk.transport import as_json as _as_json
@@ -383,6 +384,41 @@ class StudioClient(Operations):
             raise
         part.replace(target)
         return target
+
+    def upload_website(
+        self, site_id: str, archive: Path, *, note: str = ""
+    ) -> SiteVersionResponse:
+        """Upload a ZIP with `index.html` at its root as a new version of a website.
+
+        The version is not live (`POST /api/v1/sites/{site_id}/versions`).
+        """
+        path = f"/api/v1/sites/{_segment(site_id)}/versions"
+        with archive.open("rb") as body:
+            response = self._http.post(
+                path,
+                params={"note": note} if note else None,
+                content=body,
+                headers={
+                    "Content-Type": "application/zip",
+                    "Content-Length": str(archive.stat().st_size),
+                },
+                timeout=600,
+            )
+        if not response.is_success:
+            raise StudioError(
+                "POST", path, response.status_code, error_detail(response)
+            )
+        return SiteVersionResponse.model_validate(response.json())
+
+    def download_website(self, site_id: str, version_id: str, dest: Path) -> Path:
+        """Download all files of a website version as the ZIP file DEST."""
+        self._stream_to(
+            f"/api/v1/sites/{_segment(site_id)}/versions"
+            f"/{_segment(version_id)}/archive",
+            dest,
+            0,
+        )
+        return dest
 
     def _stream_to(self, path: str, part: Path, have: int) -> None:
         headers = {"Range": f"bytes={have}-"} if have else {}

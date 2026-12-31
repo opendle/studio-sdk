@@ -48,6 +48,12 @@ class ActiveWorkOut(_Model):
     variant: str
 
 
+class AddDomainRequest(_Request):
+    """Connect a domain."""
+
+    domain: Annotated[str, Field(max_length=253)]
+
+
 class AlignOptions(_Request):
     """Times of known words. The media is one recording, or an uncompressed tar of several."""
 
@@ -508,12 +514,15 @@ class ComputeJobOut(_Model):
         "transcribe",
         "align",
         "matte_depth",
+        "simplify",
+        "assemble",
     ]
     machine_id: str | None
     media_id: str
     output_media_id: str | None
     params: dict[str, Any]
     progress: float | None
+    public_worker: bool
     state: Literal["queued", "running", "completed", "failed", "cancelled"]
 
 
@@ -546,10 +555,24 @@ class ComputeRequest(_Request):
 class ComputeResponse(_Model):
     """The private workers, their direct jobs and the compute settings."""
 
+    can_share: bool
     jobs: list[ComputeJobOut]
     machines: list[WorkerOut]
     offload_video_transcodes: bool
     preference: Literal["own", "hybrid", "cloud"]
+    public_kinds: list[Literal["transcode", "demucs", "simplify", "assemble"]]
+
+
+class ConfirmContactRequest(_Request):
+    """Prove that the address is yours."""
+
+    code: Annotated[str, Field(pattern="^\\d{6}$")]
+
+
+class ContactAddressRequest(_Request):
+    """Send the messages of the contact form to another address."""
+
+    email: Annotated[str, Field(max_length=254)]
 
 
 class CostGroupOut(_Model):
@@ -704,6 +727,7 @@ class CreateFeedbackRequest(_Request):
 class CreateProjectRequest(_Request):
     """Create a new project (music video, short film, movie, or custom)."""
 
+    coming_soon: bool = False
     default_h3_preset: Literal["864p", "2k"] = "864p"
     default_video_model: (
         Literal[
@@ -726,8 +750,8 @@ class CreateProjectRequest(_Request):
     metadata: dict[str, Any] = Field(default_factory=dict)
     planned_release_date: date | None = None
     public_slug: Annotated[str, Field(max_length=200)] | None = None
-    public_slug_aliases: Annotated[list[str], Field(max_length=20)] | None = None
-    published_public: bool = False
+    public_slug_aliases: Annotated[list[str], Field(max_length=200)] | None = None
+    published_public: bool | None = None
     slug: Annotated[str, Field(min_length=1, max_length=80)] | None = None
     stages: list[str] | None = None
     status: Literal["idea", "in_progress", "ready", "completed", "discarded"] = (
@@ -793,6 +817,13 @@ class CreateRevisionResponse(_Model):
 
     created: bool = True
     revision: RevisionOut
+
+
+class CreateSiteRequest(_Request):
+    """Create the website of the workspace, or of one of its assets."""
+
+    asset_id: str | None = None
+    name: Annotated[str, Field(max_length=80)]
 
 
 class CreateSongDraftBatch(_Request):
@@ -1022,6 +1053,14 @@ class DistributionRequest(_Request):
     store_release_date: date | None = None
     submitted_on: date | None = None
     upc: Annotated[str, Field(max_length=20)] | None = None
+
+
+class DnsRecordOut(_Model):
+    """A DNS record that the owner of the domain creates."""
+
+    name: str
+    type: str
+    value: str
 
 
 class DraftModeOut(_Model):
@@ -1628,12 +1667,21 @@ class JobOut(_Model):
     run_after: datetime | None = None
     state: Literal["queued", "running", "done", "failed", "cancelled"]
     updated_at: datetime
+    worker: JobWorkerOut | None = None
 
 
 class JobResponse(_Model):
     """One job."""
 
     job: JobOut
+
+
+class JobWorkerOut(_Model):
+    """The worker that a durable job waits for."""
+
+    progress: float | None = None
+    since: datetime
+    state: Literal["waiting", "running"]
 
 
 class LinkedAssetItemOut(_Model):
@@ -2021,6 +2069,18 @@ class PopsterChannelOut(_Model):
     tags: list[str] = []
 
 
+class PreviewSiteRequest(_Request):
+    """Open a version before it is live."""
+
+    version_id: str | None = None
+
+
+class PrimaryAddressRequest(_Request):
+    """Choose the main address."""
+
+    domain_id: str | None = None
+
+
 class PrivateDeviceOut(_Model):
     """A GPU or the CPU of a private machine, with the jobs that it runs."""
 
@@ -2047,13 +2107,17 @@ class PrivateJobOut(_Model):
         "transcode",
         "studio-playback",
         "studio-social",
+        "studio-vocals",
         "stems",
         "demucs",
         "transcribe",
         "align",
         "matte_depth",
+        "simplify",
+        "assemble",
     ]
     progress: float | None
+    public: bool = False
     started_at: datetime
 
 
@@ -2276,6 +2340,7 @@ class ProjectSummaryOut(_Model):
     audio_preview_media_id: str | None = None
     board_rank: float = 0
     bookmarked: bool = False
+    coming_soon: bool = False
     cover_url: str | None = None
     created_at: datetime
     default_h3_preset: Literal["864p", "2k"] = "864p"
@@ -2412,6 +2477,127 @@ class ProviderBalanceOut(_Model):
     updated_at: datetime
 
 
+class PublicArtist(_Model):
+    """An artist of the website or of its releases."""
+
+    description: str
+    links: list[PublicLink]
+    name: str
+    portrait: PublicImage | None
+    slug: str
+    url: str | None
+
+
+class PublicArtistName(_Model):
+    """An artist of a release."""
+
+    name: str
+    slug: str
+
+
+class PublicCredit(_Model):
+    """The source of a reused photo or clip."""
+
+    author: str
+    changes: str
+    license: str
+    license_url: str
+    source_url: str
+    title: str
+
+
+class PublicImage(_Model):
+    """A picture in two sizes. The paths are on the website."""
+
+    large: str
+    small: str
+
+
+class PublicLink(_Model):
+    """A link to a store, a network or a page."""
+
+    label: str
+    platform: str
+    url: str
+
+
+class PublicRelease(_Model):
+    """A release in the list of a website."""
+
+    artists: list[PublicArtistName]
+    audio: str | None
+    cover: PublicImage | None
+    date_: str | None = Field(alias="date")
+    display_title: str
+    duration_s: int | None
+    is_song: bool
+    kind: str
+    language: str
+    links: list[PublicLink]
+    path: str
+    posts: list[PublicLink]
+    released_at: datetime | None
+    slug: str
+    state: Literal["coming_soon", "released"]
+    title: str
+    version_label: str
+    youtube_id: str | None
+
+
+class PublicReleaseDetail(_Model):
+    """Everything about one release."""
+
+    artists: list[PublicArtistName]
+    audio: str | None
+    cover: PublicImage | None
+    credits: list[PublicCredit]
+    date_: str | None = Field(alias="date")
+    description: str
+    display_title: str
+    duration_s: int | None
+    is_song: bool
+    kind: str
+    language: str
+    links: list[PublicLink]
+    lyrics: list[PublicStanza]
+    path: str
+    posts: list[PublicLink]
+    released_at: datetime | None
+    slug: str
+    state: Literal["coming_soon", "released"]
+    title: str
+    version_label: str
+    versions: list[PublicVersion]
+    youtube_id: str | None
+
+
+class PublicSite(_Model):
+    """`/_scenes/site.json`."""
+
+    artists: list[PublicArtist]
+    contact: bool
+    description: str
+    links: list[PublicLink]
+    releases: list[PublicRelease]
+    subject: PublicArtist | None
+    title: str
+    url: str
+
+
+class PublicStanza(_Model):
+    """A part of the lyrics."""
+
+    lines: list[str]
+    section: str | None
+
+
+class PublicVersion(_Model):
+    """Another version of the same song."""
+
+    label: str
+    path: str
+
+
 class PublicationPerformanceOut(_Model):
     """The audience results of one publication."""
 
@@ -2440,6 +2626,12 @@ class PublishResponse(_Model):
     created: bool
     job: JobOut | None
     publication: dict[str, Any] | None
+
+
+class PublishSiteRequest(_Request):
+    """Make a version live."""
+
+    version_id: str
 
 
 class PublishToPopsterRequest(_Request):
@@ -2501,6 +2693,15 @@ class PublishingSettingsResponse(_Model):
     artists: list[PublishingArtistOut]
     channel_tags: ChannelTagsOut
     networks: list[str]
+
+
+class PutFile(_Request):
+    """One new or changed file: its content, or an image or video of the workspace."""
+
+    content: str | None = None
+    encoding: Literal["utf-8", "base64"] = "utf-8"
+    media_id: str | None = None
+    path: Annotated[str, Field(max_length=300)]
 
 
 class ReadinessProblemOut(_Model):
@@ -2708,6 +2909,14 @@ class RelatedLinkRefOut(_Model):
     relation: str
 
 
+class ReleaseArtistOut(_Model):
+    """An artist that the project links."""
+
+    credited: bool
+    id: str
+    name: str
+
+
 class ReleaseFollowUpOut(_Model):
     """The default follow-up comment of the main video and of a Reel, with the release page link."""
 
@@ -2791,15 +3000,22 @@ class ReleasePublicOut(_Model):
     """The public state of a release."""
 
     allowed_transitions: list[str] | None = None
+    artists: list[ReleaseArtistOut] = []
     audio_preview_media_id: str | None = None
+    coming_soon: bool = False
     effective_phase: (
-        Literal["private", "scheduled_public", "live_public", "discarded"] | None
+        Literal[
+            "private", "scheduled_public", "coming_soon", "live_public", "discarded"
+        ]
+        | None
     ) = None
     follow_up: ReleaseFollowUpOut | None = None
+    page_url: str | None = None
     public_since: datetime | None = None
     public_slug: str | None = None
     public_url: str | None = None
     published_public: bool
+    release_at: datetime | None = None
 
 
 class ReleasePublishingOut(_Model):
@@ -3353,6 +3569,15 @@ class SaveAssemblyRequest(_Request):
     preview: bool = False
 
 
+class SaveSiteFilesRequest(_Request):
+    """Save a new version from an older one and some changed files."""
+
+    base_version_id: str | None = None
+    delete: Annotated[list[str], Field(max_length=2000)] = Field(default_factory=list)
+    note: Annotated[str, Field(max_length=300)] = ""
+    put: Annotated[list[PutFile], Field(max_length=500)] = Field(default_factory=list)
+
+
 class SearchItemOut(_Model):
     """A project or an asset that matches a name."""
 
@@ -3450,6 +3675,188 @@ class ShotResponse(_Model):
     """One shot from a read, upsert or patch."""
 
     shot: ShotOut
+
+
+class SiteAssetOut(_Model):
+    """The asset that a website is about."""
+
+    id: str
+    kind: str
+    name: str
+    slug: str
+
+
+class SiteDataResponse(_Model):
+    """The public data that the website gets."""
+
+    release: PublicReleaseDetail | None = None
+    site: PublicSite
+
+
+class SiteDomainOut(_Model):
+    """A custom domain. `verified` waits for its certificate, `active` works."""
+
+    domain: str
+    id: str
+    primary: bool
+    problem: str
+    records: list[DnsRecordOut]
+    state: Literal["pending", "verified", "active", "disconnected"]
+
+
+class SiteFileOut(_Model):
+    """A file of a version."""
+
+    path: str
+    sha256: str
+    size: int
+    type: str
+
+
+class SiteFileResponse(_Model):
+    """The text of a file."""
+
+    content: str
+    path: str
+
+
+class SiteFilesResponse(_Model):
+    """The files of a version."""
+
+    files: list[SiteFileOut]
+
+
+class SiteGuideResponse(_Model):
+    """How to build a website, in Markdown."""
+
+    guide: str
+
+
+class SiteLink(_Request):
+    """A link that the website shows, such as a profile on a network."""
+
+    label: Annotated[str, Field(min_length=1, max_length=80)]
+    platform: Annotated[str, Field(pattern="^[a-z0-9][a-z0-9-]{0,39}$")]
+    url: Annotated[str, Field(max_length=2048)]
+
+
+class SiteLinkOut(_Model):
+    """A link that the website shows."""
+
+    label: str
+    platform: str
+    url: str
+
+
+class SiteListResponse(_Model):
+    """The websites of the workspace."""
+
+    domain: str | None = None
+    items: list[SiteOut]
+
+
+class SiteOut(_Model):
+    """A website."""
+
+    asset: SiteAssetOut | None = None
+    contact_email: str | None = None
+    contact_enabled: bool
+    css: str
+    description: str
+    domains: list[SiteDomainOut]
+    enabled: bool
+    host: str
+    id: str
+    links: list[SiteLinkOut]
+    live_version_id: str | None = None
+    name: str
+    online: bool
+    pending_contact_email: str | None = None
+    problem: str
+    status: Literal["off", "publishing", "live", "failed", "suspended"]
+    theme: SiteThemeOut
+    title: str
+    url: str
+    version_id: str | None = None
+    versions: list[SiteVersionOut]
+
+
+class SitePreviewResponse(_Model):
+    """A private link to a version. It works for one hour."""
+
+    url: str
+
+
+class SiteReleaseOut(_Model):
+    """A release that can appear on the website."""
+
+    hidden: bool
+    phase: Literal[
+        "private", "scheduled_public", "coming_soon", "live_public", "discarded"
+    ]
+    project_id: str
+    release_at: datetime | None = None
+    title: str
+    url: str | None = None
+    youtube_id: str | None = None
+
+
+class SiteReleaseRequest(_Request):
+    """Show a release differently on one website."""
+
+    hidden: bool = False
+    youtube_id: Annotated[str, Field(pattern="^[a-zA-Z0-9_-]{11}$")] | None = None
+
+
+class SiteReleasesResponse(_Model):
+    """The releases of the website."""
+
+    items: list[SiteReleaseOut]
+
+
+class SiteResponse(_Model):
+    """One website."""
+
+    site: SiteOut
+
+
+class SiteTheme(_Request):
+    """The colors and the font of the release pages."""
+
+    accent: Annotated[str, Field(pattern="^#[0-9a-fA-F]{6}$")] | None = None
+    background: Annotated[str, Field(pattern="^#[0-9a-fA-F]{6}$")] | None = None
+    font: (
+        Annotated[str, Field(max_length=200, pattern="^[A-Za-z0-9 ,'\\\"_-]+$")] | None
+    ) = None
+    text: Annotated[str, Field(pattern="^#[0-9a-fA-F]{6}$")] | None = None
+
+
+class SiteThemeOut(_Model):
+    """The colors and the font of the release pages."""
+
+    accent: str | None = None
+    background: str | None = None
+    font: str | None = None
+    text: str | None = None
+
+
+class SiteVersionOut(_Model):
+    """One upload. It never changes."""
+
+    created_at: datetime
+    created_by: str
+    file_count: int
+    id: str
+    note: str
+    number: int
+    published_at: datetime | None = None
+    size_bytes: int
+
+
+class SiteVersionResponse(_Model):
+    """A saved version."""
+
+    version: SiteVersionOut
 
 
 class SlotClashOut(_Model):
@@ -4135,6 +4542,7 @@ class UpdateProjectRequest(_Request):
     audio_master_media_id: str | None = None
     clear_release_date: bool = False
     clear_version_of: bool = False
+    coming_soon: bool | None = None
     cover_media_id: str | None = None
     default_h3_preset: Literal["864p", "2k"] | None = None
     default_video_model: (
@@ -4158,7 +4566,7 @@ class UpdateProjectRequest(_Request):
     metadata: dict[str, Any] | None = None
     planned_release_date: date | None = None
     public_slug: Annotated[str, Field(max_length=200)] | None = None
-    public_slug_aliases: Annotated[list[str], Field(max_length=20)] | None = None
+    public_slug_aliases: Annotated[list[str], Field(max_length=200)] | None = None
     published_public: bool | None = None
     stages: list[str] | None = None
     status: Literal["idea", "in_progress", "ready", "completed", "discarded"] | None = (
@@ -4167,6 +4575,7 @@ class UpdateProjectRequest(_Request):
     summary: Annotated[str, Field(max_length=4000)] | None = None
     tags: list[str] | None = None
     title: Annotated[str, Field(min_length=1, max_length=200)] | None = None
+    uncredited_artist_ids: Annotated[list[str], Field(max_length=100)] | None = None
     version_label: Annotated[str, Field(max_length=200)] | None = None
     version_of_project_id: str | None = None
 
@@ -4221,6 +4630,19 @@ class UpdateShotRequest(_Request):
         | None
     ) = None
     video_resolution: Literal["480p", "720p", "864p", "1080p", "2k", "4k"] | None = None
+
+
+class UpdateSiteRequest(_Request):
+    """Change a website. A field that is left out stays."""
+
+    contact_enabled: bool | None = None
+    css: Annotated[str, Field(max_length=100000)] | None = None
+    description: Annotated[str, Field(max_length=2000)] | None = None
+    enabled: bool | None = None
+    links: Annotated[list[SiteLink], Field(max_length=30)] | None = None
+    name: Annotated[str, Field(max_length=80)] | None = None
+    theme: SiteTheme | None = None
+    title: Annotated[str, Field(min_length=1, max_length=120)] | None = None
 
 
 class UpdateSlotRequest(_Request):
@@ -4434,7 +4856,15 @@ class WorkerOptionOut(_Model):
     id: str
     installed: bool
     kind: Literal[
-        "render", "browser", "transcode", "video", "image", "audio", "analysis"
+        "render",
+        "browser",
+        "transcode",
+        "model",
+        "assembly",
+        "video",
+        "image",
+        "audio",
+        "analysis",
     ]
     license: str | None
     license_url: str | None
@@ -4471,6 +4901,7 @@ class WorkerOut(_Model):
     options: list[WorkerOptionOut]
     paused: bool
     problem: str | None
+    public_kinds: list[Literal["transcode", "demucs", "simplify", "assemble"]]
     ram_mib: int | None
     update_required: bool = False
     worker_version: int | None = None
@@ -4492,6 +4923,8 @@ class WorkspaceSummaryOut(_Model):
     public_catalog_enabled: bool
     public_site_url: str | None = None
     publish_role: Literal["reader", "writer", "admin"]
+    release_page_on_publish: bool
+    release_pages_default: bool
     release_time: str
     release_time_end: str | None = None
     release_timezone: str
@@ -4503,6 +4936,7 @@ class WorkspaceSummaryOut(_Model):
 
 __all__ = [
     "ActiveWorkOut",
+    "AddDomainRequest",
     "AlignOptions",
     "AlignPassage",
     "ArtistAccountsRequest",
@@ -4543,6 +4977,8 @@ __all__ = [
     "ComputeJobOut",
     "ComputeRequest",
     "ComputeResponse",
+    "ConfirmContactRequest",
+    "ContactAddressRequest",
     "CostGroupOut",
     "CostIn",
     "CostSummaryResponse",
@@ -4556,6 +4992,7 @@ __all__ = [
     "CreateProjectVersionRequest",
     "CreateRevisionRequest",
     "CreateRevisionResponse",
+    "CreateSiteRequest",
     "CreateSongDraftBatch",
     "CreateSubgroupRequest",
     "CutEditOut",
@@ -4571,6 +5008,7 @@ __all__ = [
     "DerivedPhaseSpec",
     "DistributionOut",
     "DistributionRequest",
+    "DnsRecordOut",
     "DraftModeOut",
     "DraftSourceOut",
     "DraftTakeOut",
@@ -4605,6 +5043,7 @@ __all__ = [
     "JobListResponse",
     "JobOut",
     "JobResponse",
+    "JobWorkerOut",
     "LinkedAssetItemOut",
     "LinkedAssetOut",
     "LinkedVideoSummaryOut",
@@ -4637,6 +5076,8 @@ __all__ = [
     "PlanReleaseResponse",
     "PopsterChannelListResponse",
     "PopsterChannelOut",
+    "PreviewSiteRequest",
+    "PrimaryAddressRequest",
     "PrivateDeviceOut",
     "PrivateJobOut",
     "PrivateMachineOut",
@@ -4662,12 +5103,24 @@ __all__ = [
     "ProvenanceReferenceOut",
     "ProviderBalanceListResponse",
     "ProviderBalanceOut",
+    "PublicArtist",
+    "PublicArtistName",
+    "PublicCredit",
+    "PublicImage",
+    "PublicLink",
+    "PublicRelease",
+    "PublicReleaseDetail",
+    "PublicSite",
+    "PublicStanza",
+    "PublicVersion",
     "PublicationPerformanceOut",
     "PublishResponse",
+    "PublishSiteRequest",
     "PublishToPopsterRequest",
     "PublishingArtistOut",
     "PublishingSettingsPatch",
     "PublishingSettingsResponse",
+    "PutFile",
     "ReadinessProblemOut",
     "ReadinessResponse",
     "ReadinessTargetOut",
@@ -4686,6 +5139,7 @@ __all__ = [
     "ReferenceShotUseOut",
     "RelatedAssetOut",
     "RelatedLinkRefOut",
+    "ReleaseArtistOut",
     "ReleaseFollowUpOut",
     "ReleasePackageOut",
     "ReleasePackagePatch",
@@ -4733,6 +5187,7 @@ __all__ = [
     "RevisionOut",
     "RevisionResponse",
     "SaveAssemblyRequest",
+    "SaveSiteFilesRequest",
     "SearchItemOut",
     "SearchResponse",
     "SelectAssetItemRequest",
@@ -4743,6 +5198,26 @@ __all__ = [
     "ShotDraftOut",
     "ShotOut",
     "ShotResponse",
+    "SiteAssetOut",
+    "SiteDataResponse",
+    "SiteDomainOut",
+    "SiteFileOut",
+    "SiteFileResponse",
+    "SiteFilesResponse",
+    "SiteGuideResponse",
+    "SiteLink",
+    "SiteLinkOut",
+    "SiteListResponse",
+    "SiteOut",
+    "SitePreviewResponse",
+    "SiteReleaseOut",
+    "SiteReleaseRequest",
+    "SiteReleasesResponse",
+    "SiteResponse",
+    "SiteTheme",
+    "SiteThemeOut",
+    "SiteVersionOut",
+    "SiteVersionResponse",
     "SlotClashOut",
     "SlotScheduleOut",
     "SongDraft",
@@ -4799,6 +5274,7 @@ __all__ = [
     "UpdateProjectRequest",
     "UpdateRevisionRequest",
     "UpdateShotRequest",
+    "UpdateSiteRequest",
     "UpdateSlotRequest",
     "UpdateSubgroupRequest",
     "UploadPatch",

@@ -10,7 +10,7 @@ from mimetypes import guess_type
 from pathlib import Path
 from typing import Any
 
-from studio_sdk import StudioClient, commands, console, generate
+from studio_sdk import StudioClient, commands, console, generate, websites
 from studio_sdk.client import as_json, make_cost, revision_key
 from studio_sdk.console import emit
 
@@ -112,6 +112,7 @@ def _parser() -> argparse.ArgumentParser:
     p = compute.add_parser("jobs", help="Show jobs by ID, also old ones.")
     p.add_argument("job_id", nargs="+", metavar="JOB_ID", help="Up to 100 IDs.")
     generate.add_parser(sub)
+    websites.add_parser(sub)
     p, _ = commands.add_parsers(sub)
     p.add_argument(
         "--recipe",
@@ -138,6 +139,12 @@ def _command(args: argparse.Namespace, client: StudioClient) -> int:
         answer, code = generate.run(args, client)
         emit(answer)
         return code
+    elif args.cmd == "website":
+        found = websites.run(args, client)
+        if isinstance(found, str):
+            print(found)
+        else:
+            emit(found)
     elif args.cmd == "submit":
         emit(submit(args, client))
     else:
