@@ -2486,6 +2486,7 @@ class PublicArtist(_Model):
     name: str
     portrait: PublicImage | None
     slug: str
+    thumbnail: PublicImage | None
     url: str | None
 
 

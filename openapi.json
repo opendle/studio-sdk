@@ -13072,6 +13072,17 @@
             "title": "Slug",
             "type": "string"
           },
+          "thumbnail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PublicImage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The thumbnail of the artist, for small pictures of the face."
+          },
           "url": {
             "anyOf": [
               {
@@ -13090,6 +13101,7 @@
           "name",
           "description",
           "portrait",
+          "thumbnail",
           "url",
           "links"
         ],
