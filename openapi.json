@@ -19528,6 +19528,31 @@
         "title": "SiteListResponse",
         "type": "object"
       },
+      "SiteNameResponse": {
+        "additionalProperties": true,
+        "description": "Whether a name is free.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "available",
+          "reason"
+        ],
+        "title": "SiteNameResponse",
+        "type": "object"
+      },
       "SiteOut": {
         "additionalProperties": true,
         "description": "A website.",
@@ -34129,6 +34154,70 @@
         }
       }
     },
+    "/api/v1/sites/names/{name}": {
+      "get": {
+        "description": "Check if a scenes.show name is free before you create or rename a website. For a rename, pass its `site_id`.",
+        "operationId": "check_site_name_api_v1_sites_names__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "site_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteNameResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Site Name",
+        "tags": [
+          "websites"
+        ],
+        "x-access": "administer",
+        "x-mcp": {
+          "description": "Check if a scenes.show name is free before you create or rename a website. For a rename, pass its `site_id`.",
+          "name": "check_website_name"
+        }
+      }
+    },
     "/api/v1/sites/{site_id}": {
       "get": {
         "description": "Read one website with its status, versions and domains. After a publication, `status` is `publishing` until the website is live.",
@@ -34177,7 +34266,7 @@
         }
       },
       "patch": {
-        "description": "Change the title, description, links, release page theme, contact form, name, or turn the website on or off.",
+        "description": "Change the settings of a website: title, description, profile links, look of the release pages (`theme`, `css`), contact form, name, or turn it on or off. They apply at once to the live website.",
         "operationId": "update_site_api_v1_sites__site_id__patch",
         "parameters": [
           {
@@ -34228,7 +34317,7 @@
         ],
         "x-access": "administer",
         "x-mcp": {
-          "description": "Change the title, description, links, release page theme, contact form, name, or turn the website on or off.",
+          "description": "Change the settings of a website: title, description, profile links, look of the release pages (`theme`, `css`), contact form, name, or turn it on or off. They apply at once to the live website.",
           "name": "update_website",
           "open_world": true
         }
@@ -34420,7 +34509,7 @@
     },
     "/api/v1/sites/{site_id}/domains": {
       "post": {
-        "description": "Connect a custom domain. The answer has the DNS records that its owner must create. Scenes checks them each minute and gets the certificate.",
+        "description": "Connect a custom domain. The answer has the DNS records that its owner must create: guide the person through them at their DNS provider. Scenes checks them each minute and gets the certificate.",
         "operationId": "add_site_domain_api_v1_sites__site_id__domains_post",
         "parameters": [
           {
@@ -34471,7 +34560,7 @@
         ],
         "x-access": "administer",
         "x-mcp": {
-          "description": "Connect a custom domain. The answer has the DNS records that its owner must create. Scenes checks them each minute and gets the certificate.",
+          "description": "Connect a custom domain. The answer has the DNS records that its owner must create: guide the person through them at their DNS provider. Scenes checks them each minute and gets the certificate.",
           "name": "add_website_domain",
           "open_world": true
         }
@@ -34538,7 +34627,7 @@
     },
     "/api/v1/sites/{site_id}/domains/{domain_id}/check": {
       "post": {
-        "description": "Check the DNS records of a custom domain now.",
+        "description": "Check the DNS records of a custom domain now. `problem` says what is still missing.",
         "operationId": "check_site_domain_api_v1_sites__site_id__domains__domain_id__check_post",
         "parameters": [
           {
@@ -34588,7 +34677,7 @@
         ],
         "x-access": "administer",
         "x-mcp": {
-          "description": "Check the DNS records of a custom domain now.",
+          "description": "Check the DNS records of a custom domain now. `problem` says what is still missing.",
           "name": "check_website_domain"
         }
       }

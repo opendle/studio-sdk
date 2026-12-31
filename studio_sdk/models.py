@@ -3756,6 +3756,14 @@ class SiteListResponse(_Model):
     items: list[SiteOut]
 
 
+class SiteNameResponse(_Model):
+    """Whether a name is free."""
+
+    available: bool
+    name: str
+    reason: str
+
+
 class SiteOut(_Model):
     """A website."""
 
@@ -5208,6 +5216,7 @@ __all__ = [
     "SiteLink",
     "SiteLinkOut",
     "SiteListResponse",
+    "SiteNameResponse",
     "SiteOut",
     "SitePreviewResponse",
     "SiteReleaseOut",

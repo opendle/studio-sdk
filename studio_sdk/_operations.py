@@ -109,6 +109,7 @@ from studio_sdk.models import (
     SiteFilesResponse,
     SiteGuideResponse,
     SiteListResponse,
+    SiteNameResponse,
     SitePreviewResponse,
     SiteReleaseRequest,
     SiteReleasesResponse,
@@ -2078,6 +2079,21 @@ class Operations(BaseClient):
             self._call("GET", "/api/v1/sites/guide")
         )
 
+    def check_website_name(
+        self, name: str, *, site_id: str | None = None
+    ) -> SiteNameResponse:
+        """Check if a scenes.show name is free before you create or rename a website. For a rename, pass its `site_id`. Needs the `administer` capability (role `admin`).
+
+        `GET /api/v1/sites/names/{name}`
+        """
+        return SiteNameResponse.model_validate(
+            self._call(
+                "GET",
+                f"/api/v1/sites/names/{_segment(name)}",
+                params={"site_id": site_id},
+            )
+        )
+
     def read_website(self, site_id: str) -> SiteResponse:
         """Read one website with its status, versions and domains. After a publication, `status` is `publishing` until the website is live. Needs the `administer` capability (role `admin`).
 
@@ -2090,7 +2106,7 @@ class Operations(BaseClient):
     def update_website(
         self, site_id: str, body: UpdateSiteRequest | Mapping[str, Any]
     ) -> SiteResponse:
-        """Change the title, description, links, release page theme, contact form, name, or turn the website on or off. Needs the `administer` capability (role `admin`).
+        """Change the settings of a website: title, description, profile links, look of the release pages (`theme`, `css`), contact form, name, or turn it on or off. They apply at once to the live website. Needs the `administer` capability (role `admin`).
 
         `PATCH /api/v1/sites/{site_id}`
         """
@@ -2150,7 +2166,7 @@ class Operations(BaseClient):
     def add_website_domain(
         self, site_id: str, body: AddDomainRequest | Mapping[str, Any]
     ) -> SiteResponse:
-        """Connect a custom domain. The answer has the DNS records that its owner must create. Scenes checks them each minute and gets the certificate. Needs the `administer` capability (role `admin`).
+        """Connect a custom domain. The answer has the DNS records that its owner must create: guide the person through them at their DNS provider. Scenes checks them each minute and gets the certificate. Needs the `administer` capability (role `admin`).
 
         `POST /api/v1/sites/{site_id}/domains`
         """
@@ -2175,7 +2191,7 @@ class Operations(BaseClient):
         )
 
     def check_website_domain(self, site_id: str, domain_id: str) -> SiteResponse:
-        """Check the DNS records of a custom domain now. Needs the `administer` capability (role `admin`).
+        """Check the DNS records of a custom domain now. `problem` says what is still missing. Needs the `administer` capability (role `admin`).
 
         `POST /api/v1/sites/{site_id}/domains/{domain_id}/check`
         """
