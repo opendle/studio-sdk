@@ -4496,6 +4496,21 @@
             ],
             "title": "Audio Master Media Id"
           },
+          "current_revisions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RevisionItemOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Takes, edit sources, reel overrides and proxy missing from the requested revisions page.",
+            "title": "Current Revisions"
+          },
           "fps": {
             "title": "Fps",
             "type": "integer"
@@ -10285,6 +10300,12 @@
             "title": "Agent Setup",
             "type": "string"
           },
+          "can_read_sources": {
+            "default": true,
+            "description": "The caller can read sources and song drafts here.",
+            "title": "Can Read Sources",
+            "type": "boolean"
+          },
           "capabilities": {
             "description": "Effective capabilities after workspace and token restrictions.",
             "items": {
@@ -13192,6 +13213,17 @@
             "title": "Portrait Urls",
             "type": "array"
           },
+          "primary_site_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary Site Id"
+          },
           "public_since": {
             "anyOf": [
               {
@@ -16088,6 +16120,18 @@
             ],
             "title": "Package"
           },
+          "resolved_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The YouTube description composed with the current release page URL.",
+            "title": "Resolved Description"
+          },
           "status": {
             "enum": [
               "none",
@@ -16183,6 +16227,17 @@
             "minimum": 1.0,
             "title": "Expected Version",
             "type": "integer"
+          },
+          "include_release_link": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include Release Link"
           },
           "post_text": {
             "anyOf": [
@@ -16287,6 +16342,11 @@
               }
             ],
             "title": "Expected Version"
+          },
+          "include_release_link": {
+            "default": true,
+            "title": "Include Release Link",
+            "type": "boolean"
           },
           "manifest": {
             "anyOf": [
@@ -16456,6 +16516,16 @@
             "title": "Coming Soon",
             "type": "boolean"
           },
+          "default_release_site": {
+            "default": "workspace",
+            "description": "The workspace default preference when both a workspace website and artist websites exist.",
+            "enum": [
+              "workspace",
+              "artist"
+            ],
+            "title": "Default Release Site",
+            "type": "string"
+          },
           "effective_phase": {
             "anyOf": [
               {
@@ -16473,6 +16543,18 @@
               }
             ],
             "title": "Effective Phase"
+          },
+          "effective_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The release page URL that publications will link to (live now, or enabled on publish).",
+            "title": "Effective Url"
           },
           "follow_up": {
             "anyOf": [
@@ -16495,6 +16577,26 @@
             ],
             "description": "The permanent address of the release page, also while nothing answers there.",
             "title": "Page Url"
+          },
+          "pages": {
+            "description": "All eligible websites for this release, including hidden ones.",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseSitePageOut"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "primary_site_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Explicit primary website override for this project, or null for the workspace default.",
+            "title": "Primary Site Id"
           },
           "public_since": {
             "anyOf": [
@@ -16547,6 +16649,12 @@
             ],
             "description": "When the page opens, or null without a date.",
             "title": "Release At"
+          },
+          "will_publish_public": {
+            "default": false,
+            "description": "True when publishing the main video will turn the release page on automatically.",
+            "title": "Will Publish Public",
+            "type": "boolean"
           }
         },
         "required": [
@@ -16613,6 +16721,121 @@
           "publishing"
         ],
         "title": "ReleaseResponse",
+        "type": "object"
+      },
+      "ReleaseSitePageOut": {
+        "additionalProperties": true,
+        "description": "One eligible website where this release has a page.",
+        "properties": {
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "asset_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Name"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "is_default": {
+            "description": "True when this website is chosen by the workspace default rule.",
+            "title": "Is Default",
+            "type": "boolean"
+          },
+          "is_open": {
+            "title": "Is Open",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "workspace",
+              "artist"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "primary": {
+            "description": "True when this website provides the primary release page URL.",
+            "title": "Primary",
+            "type": "boolean"
+          },
+          "site_id": {
+            "title": "Site Id",
+            "type": "string"
+          },
+          "suspended": {
+            "title": "Suspended",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "youtube_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Youtube Id"
+          }
+        },
+        "required": [
+          "site_id",
+          "title",
+          "host",
+          "kind",
+          "enabled",
+          "suspended",
+          "online",
+          "is_open",
+          "hidden",
+          "primary",
+          "is_default"
+        ],
+        "title": "ReleaseSitePageOut",
         "type": "object"
       },
       "ReleaseSlotOut": {
@@ -23998,6 +24221,19 @@
             ],
             "title": "Planned Release Date"
           },
+          "primary_site_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Override which eligible website provides the project's primary release page URL. Send null to follow the workspace default.",
+            "title": "Primary Site Id"
+          },
           "public_slug": {
             "anyOf": [
               {
@@ -26151,6 +26387,7 @@
             "type": "array"
           },
           "features": {
+            "description": "What it can run now, without the GPUs that are off.",
             "items": {
               "type": "string"
             },
@@ -26159,6 +26396,7 @@
           },
           "hardware": {
             "additionalProperties": true,
+            "description": "The last report. Each item of `gpus` has a `key` for `gpus_off`, and `off` when Scenes never uses that GPU.",
             "title": "Hardware",
             "type": "object"
           },
@@ -26439,6 +26677,16 @@
             "title": "Current",
             "type": "boolean"
           },
+          "default_release_site": {
+            "default": "workspace",
+            "description": "Which website provides the default release link when both workspace and artist websites exist.",
+            "enum": [
+              "workspace",
+              "artist"
+            ],
+            "title": "Default Release Site",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -26478,17 +26726,6 @@
             "default": false,
             "title": "Private Sources",
             "type": "boolean"
-          },
-          "public_site_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Public Site Url"
           },
           "publish_role": {
             "description": "The minimum role of the `publish` capability in this workspace.",
@@ -28339,7 +28576,7 @@
     },
     "/api/v1/compute": {
       "get": {
-        "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute settings and the last 100 direct jobs with their options, state, `error` and output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
+        "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), its GPUs (`hardware.gpus`, `off` when a person turned one off), the compute settings and the last 100 direct jobs with their options, state, `error` and output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
         "operationId": "read_compute_api_v1_compute_get",
         "parameters": [
           {
@@ -28385,7 +28622,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute settings and the last 100 direct jobs with their options, state, `error` and output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
+          "description": "Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), its GPUs (`hardware.gpus`, `off` when a person turned one off), the compute settings and the last 100 direct jobs with their options, state, `error` and output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.",
           "name": "read_compute"
         }
       }
@@ -32011,7 +32248,7 @@
     },
     "/api/v1/projects/{project_id}/cut": {
       "get": {
-        "description": "Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in scenes_list_revisions), `audio_clips`. Recipes are in scenes_read_revision and scenes_list_revisions.",
+        "description": "Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in scenes_list_revisions), `current_revisions` (the chosen takes, edit sources, reel overrides, and proxy not already in the revisions page), `audio_clips`. Recipes are in scenes_read_revision and scenes_list_revisions.",
         "operationId": "read_cut_api_v1_projects__project_id__cut_get",
         "parameters": [
           {
@@ -32034,6 +32271,7 @@
                     "enum": [
                       "timing",
                       "revisions",
+                      "current_revisions",
                       "audio_clips"
                     ],
                     "type": "string"
@@ -32088,7 +32326,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in scenes_list_revisions), `audio_clips`. Recipes are in scenes_read_revision and scenes_list_revisions.",
+          "description": "Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in scenes_list_revisions), `current_revisions` (the chosen takes, edit sources, reel overrides, and proxy not already in the revisions page), `audio_clips`. Recipes are in scenes_read_revision and scenes_list_revisions.",
           "name": "read_cut"
         }
       }

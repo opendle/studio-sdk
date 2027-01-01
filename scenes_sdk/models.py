@@ -893,6 +893,7 @@ class CutResponse(_Model):
     audio_ducking: dict[str, Any] | None
     audio_master: MediaOut | None
     audio_master_media_id: str | None
+    current_revisions: list[RevisionItemOut] | None = None
     fps: int
     look: dict[str, Any] | None
     project: CutProjectOut
@@ -1926,6 +1927,7 @@ class MeResponse(_Model):
     """Who calls, and what the caller may do in the active workspace."""
 
     agent_setup: Literal["open", "dismissed", "connected"] = "connected"
+    can_read_sources: bool = True
     capabilities: list[
         Literal[
             "read",
@@ -2509,6 +2511,7 @@ class ProjectSummaryOut(_Model):
     pending_reviews: int = 0
     planned_release_date: date | None = None
     portrait_urls: list[str] = []
+    primary_site_id: str | None = None
     public_since: datetime | None = None
     public_slug: str | None = None
     public_slug_aliases: list[str] = []
@@ -3072,6 +3075,7 @@ class ReleasePackageOut(_Model):
     effective_phase: Literal["none", "review", "approved", "rejected"] | None = None
     manifest: dict[str, Any] | None = None
     package: dict[str, Any] | None = None
+    resolved_description: str | None = None
     status: Literal["none", "review", "approved", "rejected"]
     updated_at: datetime | None = None
     updated_token_name: str | None = None
@@ -3089,6 +3093,7 @@ class ReleasePackagePatch(_Request):
     credits: Annotated[list[SourceCredit], Field(max_length=200)] | None = None
     description: Annotated[str, Field(max_length=5000)] | None = None
     expected_version: Annotated[int, Field(ge=1)]
+    include_release_link: bool | None = None
     post_text: Annotated[str, Field(max_length=5000)] | None = None
     tags: Annotated[list[str], Field(max_length=100)] | None = None
     titles: TitlesPatch | None = None
@@ -3111,6 +3116,7 @@ class ReleasePackageRequest(_Request):
     )
     description: Annotated[str, Field(max_length=5000)] = ""
     expected_version: Annotated[int, Field(ge=0)] | None = None
+    include_release_link: bool = True
     manifest: dict[str, Any] | None = None
     mp3_media_id: Annotated[str, Field(max_length=64)] | None = None
     overrides: dict[str, NetworkOverride] = Field(default_factory=dict)
@@ -3140,19 +3146,24 @@ class ReleasePublicOut(_Model):
     artists: list[ReleaseArtistOut] = []
     audio_preview_media_id: str | None = None
     coming_soon: bool = False
+    default_release_site: Literal["workspace", "artist"] = "workspace"
     effective_phase: (
         Literal[
             "private", "scheduled_public", "coming_soon", "live_public", "discarded"
         ]
         | None
     ) = None
+    effective_url: str | None = None
     follow_up: ReleaseFollowUpOut | None = None
     page_url: str | None = None
+    pages: list[ReleaseSitePageOut] | None = None
+    primary_site_id: str | None = None
     public_since: datetime | None = None
     public_slug: str | None = None
     public_url: str | None = None
     published_public: bool
     release_at: datetime | None = None
+    will_publish_public: bool = False
 
 
 class ReleasePublishingOut(_Model):
@@ -3176,6 +3187,26 @@ class ReleaseResponse(_Model):
     project_id: str
     public: ReleasePublicOut
     publishing: ReleasePublishingOut
+
+
+class ReleaseSitePageOut(_Model):
+    """One eligible website where this release has a page."""
+
+    asset_id: str | None = None
+    asset_name: str | None = None
+    enabled: bool
+    hidden: bool
+    host: str
+    is_default: bool
+    is_open: bool
+    kind: Literal["workspace", "artist"]
+    online: bool
+    primary: bool
+    site_id: str
+    suspended: bool
+    title: str
+    url: str | None = None
+    youtube_id: str | None = None
 
 
 class ReleaseSlotOut(_Model):
@@ -4710,6 +4741,7 @@ class UpdateProjectRequest(_Request):
     language: Annotated[str, Field(max_length=16)] | None = None
     metadata: dict[str, Any] | None = None
     planned_release_date: date | None = None
+    primary_site_id: Annotated[str, Field(max_length=64)] | None = None
     public_slug: Annotated[str, Field(max_length=200)] | None = None
     public_slug_aliases: Annotated[list[str], Field(max_length=200)] | None = None
     published_public: bool | None = None
@@ -5077,13 +5109,13 @@ class WorkspaceSummaryOut(_Model):
     avatar_url: str | None = None
     created_at: datetime
     current: bool
+    default_release_site: Literal["workspace", "artist"] = "workspace"
     id: str
     name: str
     popster_connected: bool
     popster_url: str | None = None
     popster_workspace_id: str | None = None
     private_sources: bool = False
-    public_site_url: str | None = None
     publish_role: Literal["reader", "writer", "admin"]
     release_page_on_publish: bool
     release_pages_default: bool
@@ -5321,6 +5353,7 @@ __all__ = [
     "ReleasePublicOut",
     "ReleasePublishingOut",
     "ReleaseResponse",
+    "ReleaseSitePageOut",
     "ReleaseSlotOut",
     "ReleaseTitles",
     "RemarkOut",

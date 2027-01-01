@@ -574,7 +574,7 @@ class Operations(BaseClient):
         )
 
     def read_compute(self, *, job_id: list[str] | None = None) -> dict[str, Any]:
-        """Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), the compute settings and the last 100 direct jobs with their options, state, `error` and output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.
+        """Read the private workers (paired machines), what each one can run (`options`) and does run (`enabled`), its GPUs (`hardware.gpus`, `off` when a person turned one off), the compute settings and the last 100 direct jobs with their options, state, `error` and output media IDs. Send up to 100 values of job_id to read these jobs instead, however old they are.
 
         `GET /api/v1/compute`
         """
@@ -1403,10 +1403,13 @@ class Operations(BaseClient):
         self,
         project_id: str,
         *,
-        include: list[Literal["timing", "revisions", "audio_clips"]] | None = None,
+        include: list[
+            Literal["timing", "revisions", "current_revisions", "audio_clips"]
+        ]
+        | None = None,
         revision_limit: int | None = None,
     ) -> CutResponse:
-        """Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in scenes_list_revisions), `audio_clips`. Recipes are in scenes_read_revision and scenes_list_revisions.
+        """Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in scenes_list_revisions), `current_revisions` (the chosen takes, edit sources, reel overrides, and proxy not already in the revisions page), `audio_clips`. Recipes are in scenes_read_revision and scenes_list_revisions.
 
         `GET /api/v1/projects/{project_id}/cut`
         """
