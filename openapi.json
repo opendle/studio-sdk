@@ -2547,6 +2547,18 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "waiting_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What prevents a queued job from starting, if known.",
+            "title": "Waiting Reason"
           }
         },
         "required": [
@@ -26356,6 +26368,18 @@
           "busy": {
             "title": "Busy",
             "type": "boolean"
+          },
+          "closed_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the worker cannot accept new work right now.",
+            "title": "Closed Reason"
           },
           "compatible_tasks": {
             "items": {

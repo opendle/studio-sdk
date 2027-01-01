@@ -524,6 +524,7 @@ class ComputeJobOut(_Model):
     progress: float | None
     public_worker: bool
     state: Literal["queued", "running", "completed", "failed", "cancelled"]
+    waiting_reason: str | None = None
 
 
 class ComputeRequest(_Request):
@@ -5060,6 +5061,7 @@ class WorkerOut(_Model):
     auto_pickup: bool
     availability: DailyWindow | None
     busy: bool
+    closed_reason: str | None = None
     compatible_tasks: list[str]
     completed: int
     cpu_percent: float | None
