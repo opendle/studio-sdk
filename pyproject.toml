@@ -22,7 +22,7 @@ scenes = "scenes_sdk.cli:main"
 studio = "scenes_sdk.cli:main"
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1"]
+dev = ["pytest==9.2.0", "ruff==0.17.8", "mypy==2.5.0"]
 
 [tool.uv]
 exclude-newer = "14 days"
