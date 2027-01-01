@@ -4,9 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pydantic import ValidationError
-
-from scenes_sdk.models import TransitionConflictOut, TransitionErrorOut
 from scenes_sdk.transfer import UploadClient
 from scenes_sdk.transport import RETRY_STATUS, ApiError, error_detail
 from scenes_sdk.transport import json_object as _object
@@ -15,6 +12,8 @@ from scenes_sdk.transport import segment as _segment
 
 if TYPE_CHECKING:
     import httpx
+
+    from scenes_sdk.models import TransitionErrorOut
 
 __all__ = [
     "RETRY_STATUS",
@@ -47,6 +46,10 @@ class ScenesError(ApiError):
 def _transition(response: httpx.Response | None) -> TransitionErrorOut | None:
     if response is None or response.status_code != 409:
         return None
+    from pydantic import ValidationError
+
+    from scenes_sdk.models import TransitionConflictOut
+
     try:
         return TransitionConflictOut.model_validate_json(response.content).error
     except ValidationError:

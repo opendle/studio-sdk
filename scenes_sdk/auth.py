@@ -7,6 +7,7 @@ the browser, so no token goes through a chat or a shell history.
 
 from __future__ import annotations
 
+import atexit
 import base64
 import contextlib
 import hashlib
@@ -15,6 +16,7 @@ import os
 import secrets
 import socket
 import sys
+import threading
 import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -120,10 +122,31 @@ def _save(origin: str, record: dict[str, Any] | None) -> None:
     write_private(_logins(), logins)
 
 
+_OAUTH_CLIENT: httpx.Client | None = None
+_OAUTH_LOCK = threading.Lock()
+
+
+def _close_oauth_client() -> None:
+    global _OAUTH_CLIENT
+    with _OAUTH_LOCK:
+        if _OAUTH_CLIENT is not None:
+            _OAUTH_CLIENT.close()
+            _OAUTH_CLIENT = None
+
+
+def _oauth_client() -> httpx.Client:
+    global _OAUTH_CLIENT
+    with _OAUTH_LOCK:
+        if _OAUTH_CLIENT is None or _OAUTH_CLIENT.is_closed:
+            _OAUTH_CLIENT = httpx.Client(timeout=30.0)
+            atexit.register(_close_oauth_client)
+        return _OAUTH_CLIENT
+
+
 def _oauth(origin: str, path: str, **request: Any) -> dict[str, Any]:
     """Send one OAuth request. The answer of a refusal has no secret."""
     try:
-        response = httpx.post(f"{origin}/oauth/{path}", timeout=30.0, **request)
+        response = _oauth_client().post(f"{origin}/oauth/{path}", **request)
     except httpx.TransportError as exc:
         msg = f"Could not reach {origin}: {type(exc).__name__}."
         raise ConnectionError(msg) from exc

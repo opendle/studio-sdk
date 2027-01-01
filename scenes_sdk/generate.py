@@ -22,23 +22,33 @@ from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
-from typing import Any, TypedDict, Unpack
+from typing import TYPE_CHECKING, Any, TypedDict, Unpack
 
-from scenes_sdk._base import RETRY_STATUS, ScenesError
-from scenes_sdk.client import (
+from scenes_sdk._constants import (
     AUDIO_SUFFIXES,
     IMAGE_SUFFIXES,
     VIDEO_SUFFIXES,
     MediaRole,
-    ScenesClient,
-    as_json,
 )
-from scenes_sdk.models import EnqueueResponse, GpuTaskOut
-from scenes_sdk.transfer import sha256_file
+
+if TYPE_CHECKING:
+    from scenes_sdk.client import ScenesClient
+    from scenes_sdk.models import EnqueueResponse, GpuTaskOut
 
 ENDED = frozenset({"completed", "failed", "cancelled", "unconfirmed"})
 _QUEUE = "/api/v1/gpu/queue"
 _POLL_S = 5.0
+
+
+def __getattr__(name: str) -> Any:
+    if name in ("EnqueueResponse", "GpuTaskOut"):
+        from scenes_sdk import models
+
+        value = getattr(models, name)
+        globals()[name] = value
+        return value
+    msg = f"module {__name__!r} has no attribute {name!r}"
+    raise AttributeError(msg)
 
 
 class Options(TypedDict, total=False):
@@ -136,6 +146,8 @@ class _Inputs:
 
     def add(self, path: Path, role: str, name: str | None = None) -> str:
         """Upload PATH, or reuse the copy in Scenes.run. Return its package name."""
+        from scenes_sdk.transfer import sha256_file
+
         if not path.is_file():
             raise ValueError(f"{path}: no such file.")
         digest = sha256_file(path)
@@ -233,6 +245,8 @@ def _submit(
         request["idempotency_key"] = "generate/" + _digest(target)
     if dry_run:
         return Submission(request, tuple(inputs.missing))
+    from scenes_sdk._base import ScenesError
+
     try:
         # Send it as it is: only the server decides what it takes.
         answer = client._send("POST", _QUEUE, retry=True, json_body=request)
@@ -246,7 +260,8 @@ def _submit(
             "This package was queued before with other options. "
             "Use another key to queue it again.",
         ) from exc
-    result = EnqueueResponse.model_validate(answer.json())
+    enqueue_model: type[EnqueueResponse] = sys.modules[__name__].EnqueueResponse
+    result = enqueue_model.model_validate(answer.json())
     return Submission(request, task=result.task, created=result.created)
 
 
@@ -443,6 +458,8 @@ def wait(
     on_change: Callable[[GpuTaskOut], None] | None = None,
 ) -> GpuTaskOut:
     """Follow a task until its state is in `ENDED` or until the time is over."""
+    from scenes_sdk._base import RETRY_STATUS, ScenesError
+
     deadline = math.inf if timeout_s is None else monotonic() + timeout_s
     last: object = None
     while True:
@@ -773,4 +790,6 @@ def run(args: argparse.Namespace, client: ScenesClient) -> tuple[dict[str, Any],
         elif task.state != "completed":
             _tell(f"The task is {task.state}. {task.error}".strip())
             code = 1
+    from scenes_sdk.client import as_json
+
     return {**answer, "task": as_json(task)}, code

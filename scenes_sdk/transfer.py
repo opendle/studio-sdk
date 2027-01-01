@@ -11,22 +11,20 @@ from .transport import RETRY_STATUS, ApiError, Transport, error_detail, json_obj
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
+    from typing import BinaryIO
 
     import httpx
 
-_BLOCK = 1 << 20
 _SEND_BLOCK = 1 << 18
+_MAX_PART_BYTES = 8 << 20
 _PART_TIMEOUT_S = 300.0
 _CONFLICT = 409
 
 
 def sha256_file(path: Path) -> str:
     """Return the SHA-256 hex digest of a file."""
-    digest = hashlib.sha256()
     with path.open("rb") as handle:
-        while block := handle.read(_BLOCK):
-            digest.update(block)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def _counter(
@@ -52,26 +50,41 @@ class UploadClient(Transport):
     def _put_part(
         self,
         upload_path: str,
-        content: bytes,
+        handle: BinaryIO | None,
+        offset: int,
+        length: int,
         span: str,
         on_sent: Callable[[int], None] | None = None,
     ) -> httpx.Response | None:
-        """Send one part. Return None after a failure that a retry can fix."""
+        """Send one part by streaming bounded blocks from HANDLE.
 
-        def blocks(report: Callable[[int], None]) -> Iterator[bytes]:
-            for start in range(0, len(content), _SEND_BLOCK):
-                block = content[start : start + _SEND_BLOCK]
+        Return None after a failure that a retry can fix.
+        """
+
+        def stream_blocks() -> Iterator[bytes]:
+            assert handle is not None
+            handle.seek(offset)
+            remaining = length
+            sent = 0
+            while remaining > 0:
+                block = handle.read(min(_SEND_BLOCK, remaining))
+                if not block:
+                    msg = "File shrank during upload."
+                    raise OSError(msg)
+                remaining -= len(block)
+                sent += len(block)
                 yield block
-                report(start + len(block))
+                if on_sent is not None:
+                    on_sent(sent)
 
         try:
             return self._send(
                 "PUT",
                 upload_path,
                 retry=False,
-                content=blocks(on_sent) if on_sent else content,
+                content=b"" if length == 0 else stream_blocks(),
                 headers={
-                    "Content-Length": str(len(content)),
+                    "Content-Length": str(length),
                     "Content-Range": f"bytes {span}",
                     "Content-Type": "application/octet-stream",
                 },
@@ -98,17 +111,19 @@ class UploadClient(Transport):
         byte counts. The sent count goes back when a part is sent again.
         """
         size = path.stat().st_size
+        part_limit = max(1, min(part_bytes, _MAX_PART_BYTES))
         offset = 0
         failures = 0
 
         with path.open("rb") as handle:
             while True:
-                handle.seek(offset)
-                chunk = handle.read(part_bytes)
+                length = min(part_limit, size - offset)
                 reply = self._put_part(
                     upload_path,
-                    chunk,
-                    f"{offset}-{offset + len(chunk) - 1}/{size}",
+                    handle,
+                    offset,
+                    length,
+                    f"{offset}-{offset + length - 1}/{size}",
                     _counter(on_progress, offset, size),
                 )
                 if reply is None or reply.status_code == _CONFLICT:
@@ -118,8 +133,8 @@ class UploadClient(Transport):
                         )
                         raise self._error("PUT", upload_path, 0, detail)
                     failures += 1
-                    self._sleep(self.backoff_s * 2**failures)
-                    reply = self._put_part(upload_path, b"", f"*/{size}")
+                    self._sleep(self._backoff(failures))
+                    reply = self._put_part(upload_path, None, 0, 0, f"*/{size}")
                     if reply is None or reply.status_code == _CONFLICT:
                         continue
                 else:

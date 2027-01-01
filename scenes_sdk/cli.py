@@ -8,25 +8,21 @@ import re
 import sys
 from mimetypes import guess_type
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from scenes_sdk import (
-    ScenesClient,
-    commands,
-    console,
-    export_workspace,
-    generate,
-    websites,
-)
-from scenes_sdk.client import as_json, make_cost, revision_key
 from scenes_sdk.console import emit
-from scenes_sdk.workspace_export import add_export_parser
+
+if TYPE_CHECKING:
+    from scenes_sdk.client import ScenesClient
 
 # The highest number of frames in one request to the queue.
 MAX_FRAMES = 100
 
 
 def submit(args: argparse.Namespace, client: ScenesClient) -> dict[str, Any]:
+    from scenes_sdk import commands
+    from scenes_sdk.client import as_json, make_cost, revision_key
+
     commands.validate_submission(args)
     files = commands.role_files(args.file)
     recipe = json.loads(args.recipe.read_text("utf-8")) if args.recipe else {}
@@ -97,6 +93,9 @@ def compute_submit(
 
 
 def _parser() -> argparse.ArgumentParser:
+    from scenes_sdk import commands, console, generate, websites
+    from scenes_sdk.workspace_export import add_export_parser
+
     parser, sub = console.parser()
     sub.add_parser("projects", help="List the first page of projects.")
     sub.add_parser("gpu", help="Show the generation queue and its servers.")
@@ -136,6 +135,8 @@ def _command(args: argparse.Namespace, client: ScenesClient) -> int:
     if args.cmd == "projects":
         emit(client.list_projects())
     elif args.cmd == "gpu":
+        from scenes_sdk.client import as_json
+
         emit(as_json(client.read_gpu_status()))
     elif args.cmd == "compute":
         if args.compute_cmd == "submit":
@@ -145,31 +146,54 @@ def _command(args: argparse.Namespace, client: ScenesClient) -> int:
         else:
             emit(client.read_compute())
     elif args.cmd == "generate":
+        from scenes_sdk import generate
+
         answer, code = generate.run(args, client)
         emit(answer)
         return code
     elif args.cmd == "website":
+        from scenes_sdk import websites
+
         found = websites.run(args, client)
         if isinstance(found, str):
             print(found)
         else:
             emit(found)
     elif args.cmd == "export":
+        from scenes_sdk import export_workspace
+
         summary, code = export_workspace.run(args, client)
         emit(summary)
         return code
     elif args.cmd == "submit":
         emit(submit(args, client))
     else:
+        from scenes_sdk import commands
+
         return commands.run_shared(args, client)
     return 0
 
 
+def _client_type() -> type[ScenesClient]:
+    from scenes_sdk.client import ScenesClient
+
+    return ScenesClient
+
+
 def run(argv: list[str] | None = None) -> int:
     """Run one command and return its exit code."""
-    return console.run(_parser(), argv, ScenesClient, _command)
+    from scenes_sdk import console
+
+    return console.run(_parser(), argv, _client_type, _command)
 
 
 def main() -> None:
     """Run the command, then keep the installation up to date."""
+    if sys.argv[1:] == ["--version"]:
+        from scenes_sdk.product import PRODUCT
+
+        print(PRODUCT.version)
+        return
+    from scenes_sdk import console
+
     console.main(run)

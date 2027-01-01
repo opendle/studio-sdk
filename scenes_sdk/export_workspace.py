@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from scenes_sdk._base import ScenesError
-from scenes_sdk.client import ScenesClient, as_json
+from scenes_sdk._base import ScenesError, _object
 from scenes_sdk.workspace_export import (
     ExportMediaItem,
     WorkspaceExportPlan,
@@ -16,7 +15,7 @@ from scenes_sdk.workspace_export import (
 if TYPE_CHECKING:
     import argparse
 
-    from scenes_sdk.models import WorkspaceExportView
+    from scenes_sdk.client import ScenesClient
 
 _IMAGE_SUFFIXES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 # These parts of the answer do not get a data file with their own name.
@@ -39,30 +38,32 @@ def _files(data: dict[str, Any]) -> dict[str, Any]:
     return files
 
 
-def _downloads(view: WorkspaceExportView) -> list[ExportMediaItem]:
+def _downloads(data: dict[str, Any]) -> list[ExportMediaItem]:
     """Return all files to download, each at a path that no other file can have."""
     items = [
         ExportMediaItem(
-            id=row.id,
-            path=f"media/{safe_filename(row.id)}-{safe_filename(row.filename)}",
-            download_path=row.download_path,
-            sha256=row.sha256,
-            size_bytes=row.size_bytes,
-            content_type=row.content_type,
-            optional=row.optional,
+            id=str(row["id"]),
+            path=f"media/{safe_filename(str(row['id']))}-{safe_filename(str(row['filename']))}",
+            download_path=str(row["download_path"]),
+            sha256=row.get("sha256"),
+            size_bytes=row.get("size_bytes"),
+            content_type=row.get("content_type"),
+            optional=bool(row.get("optional", False)),
         )
-        for row in view.media
+        for row in data["media"]
     ]
-    workspace = view.workspace
-    if workspace.avatar is not None and workspace.avatar_download_path is not None:
-        kind = str(workspace.avatar["content_type"])
+    workspace = data["workspace"]
+    avatar = workspace.get("avatar")
+    avatar_download_path = workspace.get("avatar_download_path")
+    if avatar is not None and avatar_download_path is not None:
+        kind = str(avatar["content_type"])
         items.append(
             ExportMediaItem(
                 id="avatar",
                 path=f"workspace/avatar.{_IMAGE_SUFFIXES.get(kind, 'img')}",
-                download_path=workspace.avatar_download_path,
-                sha256=workspace.avatar["sha256"],
-                size_bytes=workspace.avatar["size_bytes"],
+                download_path=str(avatar_download_path),
+                sha256=avatar["sha256"],
+                size_bytes=avatar["size_bytes"],
                 content_type=kind,
                 optional=True,
             )
@@ -70,15 +71,15 @@ def _downloads(view: WorkspaceExportView) -> list[ExportMediaItem]:
     items += [
         # The server makes the ZIP on demand, so its size and hash are not known.
         ExportMediaItem(
-            id=version.id,
-            path=f"sites/{safe_filename(version.site_id)}"
-            f"/version-{safe_filename(version.id)}.zip",
-            download_path=version.archive_download_path,
+            id=str(version["id"]),
+            path=f"sites/{safe_filename(str(version['site_id']))}"
+            f"/version-{safe_filename(str(version['id']))}.zip",
+            download_path=str(version["archive_download_path"]),
             content_type="application/zip",
             optional=True,
         )
-        for version in view.sites.versions
-        if version.archive_download_path is not None
+        for version in data["sites"]["versions"]
+        if version.get("archive_download_path") is not None
     ]
     return items
 
@@ -86,7 +87,7 @@ def _downloads(view: WorkspaceExportView) -> list[ExportMediaItem]:
 def plan(client: ScenesClient) -> WorkspaceExportPlan:
     """Read the data of the workspace and return what its export contains."""
     try:
-        view = client.export_workspace()
+        data = _object(client._call("GET", "/api/v1/workspace/export"))
     except ScenesError as exc:
         if exc.status_code != 403:
             raise
@@ -96,15 +97,15 @@ def plan(client: ScenesClient) -> WorkspaceExportPlan:
             "not limited to production."
         )
         raise ScenesError(exc.method, exc.path, 403, msg) from exc
-    data = as_json(view)
+    workspace = data["workspace"]
     return WorkspaceExportPlan(
-        workspace_id=view.workspace.id,
-        workspace_name=view.workspace.name,
-        exported_at=data["exported_at"],
+        workspace_id=str(workspace["id"]),
+        workspace_name=str(workspace["name"]),
+        exported_at=str(data["exported_at"]),
         files=_files(data),
-        media=_downloads(view),
-        excluded=view.excluded,
-        notes=view.notes,
+        media=_downloads(data),
+        excluded=data.get("excluded") or (),
+        notes=data.get("notes") or (),
     )
 
 

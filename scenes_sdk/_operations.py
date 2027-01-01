@@ -165,12 +165,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/agent-remarks`
         """
-        return RemarkResponse.model_validate(
-            self._call(
-                "POST",
-                "/api/v1/agent-remarks",
-                body=_body(CreateAgentRemarkRequest, body),
-            )
+        return self._call_model(
+            RemarkResponse,
+            "POST",
+            "/api/v1/agent-remarks",
+            body=_body(CreateAgentRemarkRequest, body),
         )
 
     def respond_agent_remark(
@@ -180,12 +179,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/agent-remarks/{remark_id}/respond`
         """
-        return RemarkResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/agent-remarks/{_segment(remark_id)}/respond",
-                body=_body(RespondRemarkRequest, body),
-            )
+        return self._call_model(
+            RemarkResponse,
+            "POST",
+            f"/api/v1/agent-remarks/{_segment(remark_id)}/respond",
+            body=_body(RespondRemarkRequest, body),
         )
 
     def update_asset_binding(
@@ -541,12 +539,11 @@ class Operations(BaseClient):
 
         `PATCH /api/v1/audio-clips/{audio_clip_id}`
         """
-        return AudioClipResponse.model_validate(
-            self._call(
-                "PATCH",
-                f"/api/v1/audio-clips/{_segment(audio_clip_id)}",
-                body=_body(UpdateAudioClipRequest, body),
-            )
+        return self._call_model(
+            AudioClipResponse,
+            "PATCH",
+            f"/api/v1/audio-clips/{_segment(audio_clip_id)}",
+            body=_body(UpdateAudioClipRequest, body),
         )
 
     def delete_audio_clip(self, audio_clip_id: str) -> DeleteAudioClipResponse:
@@ -554,8 +551,10 @@ class Operations(BaseClient):
 
         `DELETE /api/v1/audio-clips/{audio_clip_id}`
         """
-        return DeleteAudioClipResponse.model_validate(
-            self._call("DELETE", f"/api/v1/audio-clips/{_segment(audio_clip_id)}")
+        return self._call_model(
+            DeleteAudioClipResponse,
+            "DELETE",
+            f"/api/v1/audio-clips/{_segment(audio_clip_id)}",
         )
 
     def read_calendar(
@@ -662,17 +661,16 @@ class Operations(BaseClient):
 
         `GET /api/v1/costs/render-efficiency`
         """
-        return RenderEfficiencyResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/costs/render-efficiency",
-                params={
-                    "project_id": project_id,
-                    "since": since,
-                    "until": until,
-                    "credit_unit": credit_unit,
-                },
-            )
+        return self._call_model(
+            RenderEfficiencyResponse,
+            "GET",
+            "/api/v1/costs/render-efficiency",
+            params={
+                "project_id": project_id,
+                "since": since,
+                "until": until,
+                "credit_unit": credit_unit,
+            },
         )
 
     def summarize_costs(
@@ -731,18 +729,17 @@ class Operations(BaseClient):
 
         `GET /api/v1/decisions`
         """
-        return DecisionFeedResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/decisions",
-                params={
-                    "cursor": cursor,
-                    "project_id": project_id,
-                    "kind": kind,
-                    "via": via,
-                    "limit": limit,
-                },
-            )
+        return self._call_model(
+            DecisionFeedResponse,
+            "GET",
+            "/api/v1/decisions",
+            params={
+                "cursor": cursor,
+                "project_id": project_id,
+                "kind": kind,
+                "via": via,
+                "limit": limit,
+            },
         )
 
     def list_feedback(
@@ -757,17 +754,16 @@ class Operations(BaseClient):
 
         `GET /api/v1/feedback`
         """
-        return FeedbackListResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/feedback",
-                params={
-                    "project_id": project_id,
-                    "status": status,
-                    "cursor": cursor,
-                    "limit": limit,
-                },
-            )
+        return self._call_model(
+            FeedbackListResponse,
+            "GET",
+            "/api/v1/feedback",
+            params={
+                "project_id": project_id,
+                "status": status,
+                "cursor": cursor,
+                "limit": limit,
+            },
         )
 
     def create_feedback(
@@ -777,10 +773,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/feedback`
         """
-        return FeedbackResponse.model_validate(
-            self._call(
-                "POST", "/api/v1/feedback", body=_body(CreateFeedbackRequest, body)
-            )
+        return self._call_model(
+            FeedbackResponse,
+            "POST",
+            "/api/v1/feedback",
+            body=_body(CreateFeedbackRequest, body),
         )
 
     def reopen_feedback(
@@ -790,12 +787,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/feedback/{feedback_id}/reopen`
         """
-        return FeedbackResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/feedback/{_segment(feedback_id)}/reopen",
-                body=_body(ReopenFeedbackRequest, body),
-            )
+        return self._call_model(
+            FeedbackResponse,
+            "POST",
+            f"/api/v1/feedback/{_segment(feedback_id)}/reopen",
+            body=_body(ReopenFeedbackRequest, body),
         )
 
     def reply_feedback(
@@ -805,12 +801,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/feedback/{feedback_id}/replies`
         """
-        return FeedbackReplyResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/feedback/{_segment(feedback_id)}/replies",
-                body=_body(ReplyFeedbackRequest, body),
-            )
+        return self._call_model(
+            FeedbackReplyResponse,
+            "POST",
+            f"/api/v1/feedback/{_segment(feedback_id)}/replies",
+            body=_body(ReplyFeedbackRequest, body),
         )
 
     def resolve_feedback(
@@ -820,12 +815,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/feedback/{feedback_id}/resolve`
         """
-        return FeedbackResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/feedback/{_segment(feedback_id)}/resolve",
-                body=_body(ResolveFeedbackRequest, body),
-            )
+        return self._call_model(
+            FeedbackResponse,
+            "POST",
+            f"/api/v1/feedback/{_segment(feedback_id)}/resolve",
+            body=_body(ResolveFeedbackRequest, body),
         )
 
     def list_gpu_approvals(
@@ -845,18 +839,17 @@ class Operations(BaseClient):
 
         `GET /api/v1/gpu/approvals`
         """
-        return GpuApprovalListResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/gpu/approvals",
-                params={
-                    "state": state,
-                    "cursor": cursor,
-                    "limit": limit,
-                    "provider": provider,
-                    "active": active,
-                },
-            )
+        return self._call_model(
+            GpuApprovalListResponse,
+            "GET",
+            "/api/v1/gpu/approvals",
+            params={
+                "state": state,
+                "cursor": cursor,
+                "limit": limit,
+                "provider": provider,
+                "active": active,
+            },
         )
 
     def grant_gpu_approval(
@@ -866,10 +859,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/gpu/approvals`
         """
-        return GpuApprovalResponse.model_validate(
-            self._call(
-                "POST", "/api/v1/gpu/approvals", body=_body(GrantApprovalRequest, body)
-            )
+        return self._call_model(
+            GpuApprovalResponse,
+            "POST",
+            "/api/v1/gpu/approvals",
+            body=_body(GrantApprovalRequest, body),
         )
 
     def read_gpu_approval(self, approval_id: str) -> GpuApprovalResponse:
@@ -877,8 +871,8 @@ class Operations(BaseClient):
 
         `GET /api/v1/gpu/approvals/{approval_id}`
         """
-        return GpuApprovalResponse.model_validate(
-            self._call("GET", f"/api/v1/gpu/approvals/{_segment(approval_id)}")
+        return self._call_model(
+            GpuApprovalResponse, "GET", f"/api/v1/gpu/approvals/{_segment(approval_id)}"
         )
 
     def stop_gpu_approval(
@@ -888,12 +882,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/gpu/approvals/{approval_id}/stop`
         """
-        return GpuApprovalResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/gpu/approvals/{_segment(approval_id)}/stop",
-                body=_body(StopApprovalRequest, body),
-            )
+        return self._call_model(
+            GpuApprovalResponse,
+            "POST",
+            f"/api/v1/gpu/approvals/{_segment(approval_id)}/stop",
+            body=_body(StopApprovalRequest, body),
         )
 
     def read_provider_balances(self) -> ProviderBalanceListResponse:
@@ -901,8 +894,8 @@ class Operations(BaseClient):
 
         `GET /api/v1/gpu/balances`
         """
-        return ProviderBalanceListResponse.model_validate(
-            self._call("GET", "/api/v1/gpu/balances")
+        return self._call_model(
+            ProviderBalanceListResponse, "GET", "/api/v1/gpu/balances"
         )
 
     def refresh_provider_balances(self) -> BalanceRefreshReceipt:
@@ -910,8 +903,8 @@ class Operations(BaseClient):
 
         `POST /api/v1/gpu/balances/refresh`
         """
-        return BalanceRefreshReceipt.model_validate(
-            self._call("POST", "/api/v1/gpu/balances/refresh")
+        return self._call_model(
+            BalanceRefreshReceipt, "POST", "/api/v1/gpu/balances/refresh"
         )
 
     def list_gpu_tasks(
@@ -928,18 +921,17 @@ class Operations(BaseClient):
 
         `GET /api/v1/gpu/queue`
         """
-        return GpuTaskListResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/gpu/queue",
-                params={
-                    "state": state,
-                    "project_id": project_id,
-                    "backend": backend,
-                    "needs_package": needs_package,
-                    "limit": limit,
-                },
-            )
+        return self._call_model(
+            GpuTaskListResponse,
+            "GET",
+            "/api/v1/gpu/queue",
+            params={
+                "state": state,
+                "project_id": project_id,
+                "backend": backend,
+                "needs_package": needs_package,
+                "limit": limit,
+            },
         )
 
     def enqueue_gpu_task(
@@ -949,10 +941,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/gpu/queue`
         """
-        return EnqueueResponse.model_validate(
-            self._call(
-                "POST", "/api/v1/gpu/queue", body=_body(EnqueueGpuTaskRequest, body)
-            )
+        return self._call_model(
+            EnqueueResponse,
+            "POST",
+            "/api/v1/gpu/queue",
+            body=_body(EnqueueGpuTaskRequest, body),
         )
 
     def set_gpu_draft(
@@ -962,10 +955,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/gpu/queue/draft`
         """
-        return GpuTaskListResponse.model_validate(
-            self._call(
-                "POST", "/api/v1/gpu/queue/draft", body=_body(SetGpuDraftRequest, body)
-            )
+        return self._call_model(
+            GpuTaskListResponse,
+            "POST",
+            "/api/v1/gpu/queue/draft",
+            body=_body(SetGpuDraftRequest, body),
         )
 
     def move_gpu_tasks(
@@ -975,10 +969,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/gpu/queue/move`
         """
-        return GpuTaskListResponse.model_validate(
-            self._call(
-                "POST", "/api/v1/gpu/queue/move", body=_body(MoveGpuTasksRequest, body)
-            )
+        return self._call_model(
+            GpuTaskListResponse,
+            "POST",
+            "/api/v1/gpu/queue/move",
+            body=_body(MoveGpuTasksRequest, body),
         )
 
     def set_gpu_resolution(
@@ -988,12 +983,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/gpu/queue/resolution`
         """
-        return GpuTaskListResponse.model_validate(
-            self._call(
-                "POST",
-                "/api/v1/gpu/queue/resolution",
-                body=_body(SetGpuResolutionRequest, body),
-            )
+        return self._call_model(
+            GpuTaskListResponse,
+            "POST",
+            "/api/v1/gpu/queue/resolution",
+            body=_body(SetGpuResolutionRequest, body),
         )
 
     def read_gpu_task(self, task_id: str) -> GpuTaskResponse:
@@ -1001,8 +995,8 @@ class Operations(BaseClient):
 
         `GET /api/v1/gpu/queue/{task_id}`
         """
-        return GpuTaskResponse.model_validate(
-            self._call("GET", f"/api/v1/gpu/queue/{_segment(task_id)}")
+        return self._call_model(
+            GpuTaskResponse, "GET", f"/api/v1/gpu/queue/{_segment(task_id)}"
         )
 
     def update_gpu_task(
@@ -1012,12 +1006,11 @@ class Operations(BaseClient):
 
         `PATCH /api/v1/gpu/queue/{task_id}`
         """
-        return GpuTaskResponse.model_validate(
-            self._call(
-                "PATCH",
-                f"/api/v1/gpu/queue/{_segment(task_id)}",
-                body=_body(UpdateGpuTaskRequest, body),
-            )
+        return self._call_model(
+            GpuTaskResponse,
+            "PATCH",
+            f"/api/v1/gpu/queue/{_segment(task_id)}",
+            body=_body(UpdateGpuTaskRequest, body),
         )
 
     def requeue_gpu_task(
@@ -1027,12 +1020,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/gpu/queue/{task_id}/requeue`
         """
-        return EnqueueResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/gpu/queue/{_segment(task_id)}/requeue",
-                params={"pay_again": pay_again},
-            )
+        return self._call_model(
+            EnqueueResponse,
+            "POST",
+            f"/api/v1/gpu/queue/{_segment(task_id)}/requeue",
+            params={"pay_again": pay_again},
         )
 
     def list_gpu_runs(
@@ -1051,12 +1043,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/gpu/runs`
         """
-        return GpuRunListResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/gpu/runs",
-                params={"state": state, "cursor": cursor, "limit": limit},
-            )
+        return self._call_model(
+            GpuRunListResponse,
+            "GET",
+            "/api/v1/gpu/runs",
+            params={"state": state, "cursor": cursor, "limit": limit},
         )
 
     def read_gpu_run(self, run_id: str) -> GpuRunDetailResponse:
@@ -1064,8 +1055,8 @@ class Operations(BaseClient):
 
         `GET /api/v1/gpu/runs/{run_id}`
         """
-        return GpuRunDetailResponse.model_validate(
-            self._call("GET", f"/api/v1/gpu/runs/{_segment(run_id)}")
+        return self._call_model(
+            GpuRunDetailResponse, "GET", f"/api/v1/gpu/runs/{_segment(run_id)}"
         )
 
     def stop_gpu_server(
@@ -1075,12 +1066,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/gpu/runs/{run_id}/stop`
         """
-        return GpuRunResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/gpu/runs/{_segment(run_id)}/stop",
-                body=_body(StopRunRequest, body),
-            )
+        return self._call_model(
+            GpuRunResponse,
+            "POST",
+            f"/api/v1/gpu/runs/{_segment(run_id)}/stop",
+            body=_body(StopRunRequest, body),
         )
 
     def read_gpu_status(
@@ -1090,12 +1080,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/gpu/status`
         """
-        return GpuStatusResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/gpu/status",
-                params={"task_limit": task_limit, "task_offset": task_offset},
-            )
+        return self._call_model(
+            GpuStatusResponse,
+            "GET",
+            "/api/v1/gpu/status",
+            params={"task_limit": task_limit, "task_offset": task_offset},
         )
 
     def list_popster_channels(self) -> dict[str, Any]:
@@ -1182,12 +1171,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/media`
         """
-        return MediaListOut.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/media",
-                params={"sha256": sha256, "include_superseded": include_superseded},
-            )
+        return self._call_model(
+            MediaListOut,
+            "GET",
+            "/api/v1/media",
+            params={"sha256": sha256, "include_superseded": include_superseded},
         )
 
     def create_media_upload(
@@ -1197,10 +1185,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/media/uploads`
         """
-        return UploadSessionOut.model_validate(
-            self._call(
-                "POST", "/api/v1/media/uploads", body=_body(InitUploadRequest, body)
-            )
+        return self._call_model(
+            UploadSessionOut,
+            "POST",
+            "/api/v1/media/uploads",
+            body=_body(InitUploadRequest, body),
         )
 
     def read_media(self, media_id: str) -> MediaOut:
@@ -1208,9 +1197,7 @@ class Operations(BaseClient):
 
         `GET /api/v1/media/{media_id}`
         """
-        return MediaOut.model_validate(
-            self._call("GET", f"/api/v1/media/{_segment(media_id)}")
-        )
+        return self._call_model(MediaOut, "GET", f"/api/v1/media/{_segment(media_id)}")
 
     def read_media_frames(self, media_id: str) -> dict[str, Any]:
         """Read the filmstrip of a video: frames at 10, 30, 50, 70, and 90 percent of its duration, each with its time and image URL, and `last_frame_url`, the full-size PNG of the last frame (for a next start frame). Scenes makes the frames after the upload; a read makes missing frames.
@@ -1310,17 +1297,16 @@ class Operations(BaseClient):
 
         `GET /api/v1/projects/{project_id}`
         """
-        return ProjectDetailResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/projects/{_segment(project_id)}",
-                params={
-                    "include": include,
-                    "revision_limit": revision_limit,
-                    "feedback_limit": feedback_limit,
-                    "include_superseded": include_superseded,
-                },
-            )
+        return self._call_model(
+            ProjectDetailResponse,
+            "GET",
+            f"/api/v1/projects/{_segment(project_id)}",
+            params={
+                "include": include,
+                "revision_limit": revision_limit,
+                "feedback_limit": feedback_limit,
+                "include_superseded": include_superseded,
+            },
         )
 
     def update_project(
@@ -1365,8 +1351,10 @@ class Operations(BaseClient):
 
         `GET /api/v1/projects/{project_id}/audio-clips`
         """
-        return AudioClipListResponse.model_validate(
-            self._call("GET", f"/api/v1/projects/{_segment(project_id)}/audio-clips")
+        return self._call_model(
+            AudioClipListResponse,
+            "GET",
+            f"/api/v1/projects/{_segment(project_id)}/audio-clips",
         )
 
     def create_audio_clip(
@@ -1376,12 +1364,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/projects/{project_id}/audio-clips`
         """
-        return AudioClipResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/projects/{_segment(project_id)}/audio-clips",
-                body=_body(CreateAudioClipRequest, body),
-            )
+        return self._call_model(
+            AudioClipResponse,
+            "POST",
+            f"/api/v1/projects/{_segment(project_id)}/audio-clips",
+            body=_body(CreateAudioClipRequest, body),
         )
 
     def bulk_upsert_audio_clips(
@@ -1391,12 +1378,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/projects/{project_id}/audio-clips/bulk`
         """
-        return BulkAudioClipsResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/projects/{_segment(project_id)}/audio-clips/bulk",
-                body=_body(BulkAudioClipsRequest, body),
-            )
+        return self._call_model(
+            BulkAudioClipsResponse,
+            "POST",
+            f"/api/v1/projects/{_segment(project_id)}/audio-clips/bulk",
+            body=_body(BulkAudioClipsRequest, body),
         )
 
     def read_cut(
@@ -1413,12 +1399,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/projects/{project_id}/cut`
         """
-        return CutResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/projects/{_segment(project_id)}/cut",
-                params={"include": include, "revision_limit": revision_limit},
-            )
+        return self._call_model(
+            CutResponse,
+            "GET",
+            f"/api/v1/projects/{_segment(project_id)}/cut",
+            params={"include": include, "revision_limit": revision_limit},
         )
 
     def request_music_master(self, project_id: str) -> MusicMasterResponse:
@@ -1426,8 +1411,10 @@ class Operations(BaseClient):
 
         `POST /api/v1/projects/{project_id}/music-master`
         """
-        return MusicMasterResponse.model_validate(
-            self._call("POST", f"/api/v1/projects/{_segment(project_id)}/music-master")
+        return self._call_model(
+            MusicMasterResponse,
+            "POST",
+            f"/api/v1/projects/{_segment(project_id)}/music-master",
         )
 
     def publish_project_to_popster(
@@ -1452,12 +1439,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/projects/{project_id}/references`
         """
-        return ProjectReferencesResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/projects/{_segment(project_id)}/references",
-                params={"include_superseded": include_superseded},
-            )
+        return self._call_model(
+            ProjectReferencesResponse,
+            "GET",
+            f"/api/v1/projects/{_segment(project_id)}/references",
+            params={"include_superseded": include_superseded},
         )
 
     def replace_project_reference(
@@ -1467,12 +1453,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/projects/{project_id}/references/replace`
         """
-        return ReplaceReferenceResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/projects/{_segment(project_id)}/references/replace",
-                body=_body(ReplaceReferenceRequest, body),
-            )
+        return self._call_model(
+            ReplaceReferenceResponse,
+            "POST",
+            f"/api/v1/projects/{_segment(project_id)}/references/replace",
+            body=_body(ReplaceReferenceRequest, body),
         )
 
     def read_release(self, project_id: str) -> dict[str, Any]:
@@ -1590,12 +1575,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/projects/{project_id}/release/reel-times`
         """
-        return ReelTimesResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/projects/{_segment(project_id)}/release/reel-times",
-                params={"day0": day0, "revision_ids": revision_ids},
-            )
+        return self._call_model(
+            ReelTimesResponse,
+            "GET",
+            f"/api/v1/projects/{_segment(project_id)}/release/reel-times",
+            params={"day0": day0, "revision_ids": revision_ids},
         )
 
     def schedule_release(self, project_id: str) -> PlanReleaseResponse:
@@ -1603,10 +1587,10 @@ class Operations(BaseClient):
 
         `POST /api/v1/projects/{project_id}/release/schedule`
         """
-        return PlanReleaseResponse.model_validate(
-            self._call(
-                "POST", f"/api/v1/projects/{_segment(project_id)}/release/schedule"
-            )
+        return self._call_model(
+            PlanReleaseResponse,
+            "POST",
+            f"/api/v1/projects/{_segment(project_id)}/release/schedule",
         )
 
     def resolve_project_assets(
@@ -1631,12 +1615,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/projects/{project_id}/revision-details`
         """
-        return RevisionContextListResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/projects/{_segment(project_id)}/revision-details",
-                params={"revision_id": revision_id},
-            )
+        return self._call_model(
+            RevisionContextListResponse,
+            "GET",
+            f"/api/v1/projects/{_segment(project_id)}/revision-details",
+            params={"revision_id": revision_id},
         )
 
     def list_revisions(
@@ -1654,19 +1637,18 @@ class Operations(BaseClient):
 
         `GET /api/v1/projects/{project_id}/revisions`
         """
-        return RevisionListResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/projects/{_segment(project_id)}/revisions",
-                params={
-                    "stage": stage,
-                    "shot_id": shot_id,
-                    "status": status,
-                    "revision_kind": revision_kind,
-                    "cursor": cursor,
-                    "limit": limit,
-                },
-            )
+        return self._call_model(
+            RevisionListResponse,
+            "GET",
+            f"/api/v1/projects/{_segment(project_id)}/revisions",
+            params={
+                "stage": stage,
+                "shot_id": shot_id,
+                "status": status,
+                "revision_kind": revision_kind,
+                "cursor": cursor,
+                "limit": limit,
+            },
         )
 
     def create_revision(
@@ -1676,12 +1658,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/projects/{project_id}/revisions`
         """
-        return CreateRevisionResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/projects/{_segment(project_id)}/revisions",
-                body=_body(CreateRevisionRequest, body),
-            )
+        return self._call_model(
+            CreateRevisionResponse,
+            "POST",
+            f"/api/v1/projects/{_segment(project_id)}/revisions",
+            body=_body(CreateRevisionRequest, body),
         )
 
     def upsert_shot(
@@ -1721,12 +1702,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/projects/{project_id}/sync-shot-audio`
         """
-        return SyncProjectShotAudioResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/projects/{_segment(project_id)}/sync-shot-audio",
-                body=_body(SyncProjectShotAudioRequest, body),
-            )
+        return self._call_model(
+            SyncProjectShotAudioResponse,
+            "POST",
+            f"/api/v1/projects/{_segment(project_id)}/sync-shot-audio",
+            body=_body(SyncProjectShotAudioRequest, body),
         )
 
     def upsert_project_timing(
@@ -1789,12 +1769,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/projects/{project_id}/versions`
         """
-        return ProjectVersionResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/projects/{_segment(project_id)}/versions",
-                body=_body(CreateProjectVersionRequest, body),
-            )
+        return self._call_model(
+            ProjectVersionResponse,
+            "POST",
+            f"/api/v1/projects/{_segment(project_id)}/versions",
+            body=_body(CreateProjectVersionRequest, body),
         )
 
     def request_vocal_stem(
@@ -1804,12 +1783,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/projects/{project_id}/vocal-stem`
         """
-        return VocalStemResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/projects/{_segment(project_id)}/vocal-stem",
-                body=_body(VocalStemRequest, body),
-            )
+        return self._call_model(
+            VocalStemResponse,
+            "POST",
+            f"/api/v1/projects/{_segment(project_id)}/vocal-stem",
+            body=_body(VocalStemRequest, body),
         )
 
     def update_release_slot(
@@ -1847,18 +1825,17 @@ class Operations(BaseClient):
 
         `GET /api/v1/reports`
         """
-        return ReportListResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/reports",
-                params={
-                    "view": view,
-                    "q": q,
-                    "report_id": report_id,
-                    "issue_id": issue_id,
-                    "offset": offset,
-                },
-            )
+        return self._call_model(
+            ReportListResponse,
+            "GET",
+            "/api/v1/reports",
+            params={
+                "view": view,
+                "q": q,
+                "report_id": report_id,
+                "issue_id": issue_id,
+                "offset": offset,
+            },
         )
 
     def submit_report(
@@ -1868,8 +1845,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/reports`
         """
-        return ProductReport.model_validate(
-            self._call("POST", "/api/v1/reports", body=_body(SubmitReportRequest, body))
+        return self._call_model(
+            ProductReport,
+            "POST",
+            "/api/v1/reports",
+            body=_body(SubmitReportRequest, body),
         )
 
     def wait_for_review(
@@ -1887,20 +1867,19 @@ class Operations(BaseClient):
 
         `GET /api/v1/reviews/wait`
         """
-        return ReviewWaitResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/reviews/wait",
-                params={
-                    "cursor": cursor,
-                    "project_id": project_id,
-                    "shot_id": shot_id,
-                    "revision_id": revision_id,
-                    "asset_item_id": asset_item_id,
-                    "timeout_s": timeout_s,
-                    "limit": limit,
-                },
-            )
+        return self._call_model(
+            ReviewWaitResponse,
+            "GET",
+            "/api/v1/reviews/wait",
+            params={
+                "cursor": cursor,
+                "project_id": project_id,
+                "shot_id": shot_id,
+                "revision_id": revision_id,
+                "asset_item_id": asset_item_id,
+                "timeout_s": timeout_s,
+                "limit": limit,
+            },
         )
 
     def read_revision(self, revision_id: str) -> RevisionDetailResponse:
@@ -1908,8 +1887,8 @@ class Operations(BaseClient):
 
         `GET /api/v1/revisions/{revision_id}`
         """
-        return RevisionDetailResponse.model_validate(
-            self._call("GET", f"/api/v1/revisions/{_segment(revision_id)}")
+        return self._call_model(
+            RevisionDetailResponse, "GET", f"/api/v1/revisions/{_segment(revision_id)}"
         )
 
     def update_revision(
@@ -1919,12 +1898,11 @@ class Operations(BaseClient):
 
         `PATCH /api/v1/revisions/{revision_id}`
         """
-        return RevisionResponse.model_validate(
-            self._call(
-                "PATCH",
-                f"/api/v1/revisions/{_segment(revision_id)}",
-                body=_body(UpdateRevisionRequest, body),
-            )
+        return self._call_model(
+            RevisionResponse,
+            "PATCH",
+            f"/api/v1/revisions/{_segment(revision_id)}",
+            body=_body(UpdateRevisionRequest, body),
         )
 
     def pin_revision_camera(
@@ -1934,12 +1912,11 @@ class Operations(BaseClient):
 
         `PUT /api/v1/revisions/{revision_id}/camera-pin`
         """
-        return RevisionResponse.model_validate(
-            self._call(
-                "PUT",
-                f"/api/v1/revisions/{_segment(revision_id)}/camera-pin",
-                body=_body(PinRevisionCameraRequest, body),
-            )
+        return self._call_model(
+            RevisionResponse,
+            "PUT",
+            f"/api/v1/revisions/{_segment(revision_id)}/camera-pin",
+            body=_body(PinRevisionCameraRequest, body),
         )
 
     def review_revision(
@@ -1949,12 +1926,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/revisions/{revision_id}/review`
         """
-        return ReviewRevisionResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/revisions/{_segment(revision_id)}/review",
-                body=_body(ReviewRevisionRequest, body),
-            )
+        return self._call_model(
+            ReviewRevisionResponse,
+            "POST",
+            f"/api/v1/revisions/{_segment(revision_id)}/review",
+            body=_body(ReviewRevisionRequest, body),
         )
 
     def select_revision(
@@ -1964,12 +1940,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/revisions/{revision_id}/select`
         """
-        return RevisionResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/revisions/{_segment(revision_id)}/select",
-                body=_body(SelectRevisionRequest, body),
-            )
+        return self._call_model(
+            RevisionResponse,
+            "POST",
+            f"/api/v1/revisions/{_segment(revision_id)}/select",
+            body=_body(SelectRevisionRequest, body),
         )
 
     def sync_revision_audio(
@@ -1979,12 +1954,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/revisions/{revision_id}/sync-audio`
         """
-        return SyncRevisionAudioResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/revisions/{_segment(revision_id)}/sync-audio",
-                body=_body(SyncRevisionAudioRequest, body),
-            )
+        return self._call_model(
+            SyncRevisionAudioResponse,
+            "POST",
+            f"/api/v1/revisions/{_segment(revision_id)}/sync-audio",
+            body=_body(SyncRevisionAudioRequest, body),
         )
 
     def withdraw_revision(
@@ -1994,12 +1968,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/revisions/{revision_id}/withdraw`
         """
-        return WithdrawResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/revisions/{_segment(revision_id)}/withdraw",
-                body=_body(WithdrawRevisionRequest, body),
-            )
+        return self._call_model(
+            WithdrawResponse,
+            "POST",
+            f"/api/v1/revisions/{_segment(revision_id)}/withdraw",
+            body=_body(WithdrawRevisionRequest, body),
         )
 
     def search(
@@ -2014,17 +1987,16 @@ class Operations(BaseClient):
 
         `GET /api/v1/search`
         """
-        return SearchResponse.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/search",
-                params={
-                    "q": q,
-                    "only": only,
-                    "limit": limit,
-                    "include_superseded": include_superseded,
-                },
-            )
+        return self._call_model(
+            SearchResponse,
+            "GET",
+            "/api/v1/search",
+            params={
+                "q": q,
+                "only": only,
+                "limit": limit,
+                "include_superseded": include_superseded,
+            },
         )
 
     def read_shot(self, shot_id: str) -> dict[str, Any]:
@@ -2061,7 +2033,7 @@ class Operations(BaseClient):
 
         `GET /api/v1/sites`
         """
-        return SiteListResponse.model_validate(self._call("GET", "/api/v1/sites"))
+        return self._call_model(SiteListResponse, "GET", "/api/v1/sites")
 
     def create_website(
         self, body: CreateSiteRequest | Mapping[str, Any]
@@ -2070,8 +2042,8 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites`
         """
-        return SiteResponse.model_validate(
-            self._call("POST", "/api/v1/sites", body=_body(CreateSiteRequest, body))
+        return self._call_model(
+            SiteResponse, "POST", "/api/v1/sites", body=_body(CreateSiteRequest, body)
         )
 
     def read_website_guide(self) -> SiteGuideResponse:
@@ -2079,9 +2051,7 @@ class Operations(BaseClient):
 
         `GET /api/v1/sites/guide`
         """
-        return SiteGuideResponse.model_validate(
-            self._call("GET", "/api/v1/sites/guide")
-        )
+        return self._call_model(SiteGuideResponse, "GET", "/api/v1/sites/guide")
 
     def check_website_name(
         self, name: str, *, site_id: str | None = None
@@ -2090,12 +2060,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/sites/names/{name}`
         """
-        return SiteNameResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/sites/names/{_segment(name)}",
-                params={"site_id": site_id},
-            )
+        return self._call_model(
+            SiteNameResponse,
+            "GET",
+            f"/api/v1/sites/names/{_segment(name)}",
+            params={"site_id": site_id},
         )
 
     def read_website(self, site_id: str) -> SiteResponse:
@@ -2103,8 +2072,8 @@ class Operations(BaseClient):
 
         `GET /api/v1/sites/{site_id}`
         """
-        return SiteResponse.model_validate(
-            self._call("GET", f"/api/v1/sites/{_segment(site_id)}")
+        return self._call_model(
+            SiteResponse, "GET", f"/api/v1/sites/{_segment(site_id)}"
         )
 
     def update_website(
@@ -2114,12 +2083,11 @@ class Operations(BaseClient):
 
         `PATCH /api/v1/sites/{site_id}`
         """
-        return SiteResponse.model_validate(
-            self._call(
-                "PATCH",
-                f"/api/v1/sites/{_segment(site_id)}",
-                body=_body(UpdateSiteRequest, body),
-            )
+        return self._call_model(
+            SiteResponse,
+            "PATCH",
+            f"/api/v1/sites/{_segment(site_id)}",
+            body=_body(UpdateSiteRequest, body),
         )
 
     def set_website_contact(
@@ -2129,12 +2097,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites/{site_id}/contact`
         """
-        return SiteResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/sites/{_segment(site_id)}/contact",
-                body=_body(ContactAddressRequest, body),
-            )
+        return self._call_model(
+            SiteResponse,
+            "POST",
+            f"/api/v1/sites/{_segment(site_id)}/contact",
+            body=_body(ContactAddressRequest, body),
         )
 
     def confirm_website_contact(
@@ -2144,12 +2111,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites/{site_id}/contact/confirm`
         """
-        return SiteResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/sites/{_segment(site_id)}/contact/confirm",
-                body=_body(ConfirmContactRequest, body),
-            )
+        return self._call_model(
+            SiteResponse,
+            "POST",
+            f"/api/v1/sites/{_segment(site_id)}/contact/confirm",
+            body=_body(ConfirmContactRequest, body),
         )
 
     def read_website_data(
@@ -2159,12 +2125,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/sites/{site_id}/data`
         """
-        return SiteDataResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/sites/{_segment(site_id)}/data",
-                params={"release": release},
-            )
+        return self._call_model(
+            SiteDataResponse,
+            "GET",
+            f"/api/v1/sites/{_segment(site_id)}/data",
+            params={"release": release},
         )
 
     def add_website_domain(
@@ -2174,12 +2139,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites/{site_id}/domains`
         """
-        return SiteResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/sites/{_segment(site_id)}/domains",
-                body=_body(AddDomainRequest, body),
-            )
+        return self._call_model(
+            SiteResponse,
+            "POST",
+            f"/api/v1/sites/{_segment(site_id)}/domains",
+            body=_body(AddDomainRequest, body),
         )
 
     def remove_website_domain(self, site_id: str, domain_id: str) -> SiteResponse:
@@ -2187,11 +2151,10 @@ class Operations(BaseClient):
 
         `DELETE /api/v1/sites/{site_id}/domains/{domain_id}`
         """
-        return SiteResponse.model_validate(
-            self._call(
-                "DELETE",
-                f"/api/v1/sites/{_segment(site_id)}/domains/{_segment(domain_id)}",
-            )
+        return self._call_model(
+            SiteResponse,
+            "DELETE",
+            f"/api/v1/sites/{_segment(site_id)}/domains/{_segment(domain_id)}",
         )
 
     def check_website_domain(self, site_id: str, domain_id: str) -> SiteResponse:
@@ -2199,11 +2162,10 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites/{site_id}/domains/{domain_id}/check`
         """
-        return SiteResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/sites/{_segment(site_id)}/domains/{_segment(domain_id)}/check",
-            )
+        return self._call_model(
+            SiteResponse,
+            "POST",
+            f"/api/v1/sites/{_segment(site_id)}/domains/{_segment(domain_id)}/check",
         )
 
     def save_website_files(
@@ -2213,12 +2175,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites/{site_id}/files`
         """
-        return SiteVersionResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/sites/{_segment(site_id)}/files",
-                body=_body(SaveSiteFilesRequest, body),
-            )
+        return self._call_model(
+            SiteVersionResponse,
+            "POST",
+            f"/api/v1/sites/{_segment(site_id)}/files",
+            body=_body(SaveSiteFilesRequest, body),
         )
 
     def preview_website(
@@ -2228,12 +2189,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites/{site_id}/preview`
         """
-        return SitePreviewResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/sites/{_segment(site_id)}/preview",
-                body=_body(PreviewSiteRequest, body),
-            )
+        return self._call_model(
+            SitePreviewResponse,
+            "POST",
+            f"/api/v1/sites/{_segment(site_id)}/preview",
+            body=_body(PreviewSiteRequest, body),
         )
 
     def set_website_domain(
@@ -2243,12 +2203,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites/{site_id}/primary`
         """
-        return SiteResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/sites/{_segment(site_id)}/primary",
-                body=_body(PrimaryAddressRequest, body),
-            )
+        return self._call_model(
+            SiteResponse,
+            "POST",
+            f"/api/v1/sites/{_segment(site_id)}/primary",
+            body=_body(PrimaryAddressRequest, body),
         )
 
     def publish_website(
@@ -2258,12 +2217,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites/{site_id}/publish`
         """
-        return SiteResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/sites/{_segment(site_id)}/publish",
-                body=_body(PublishSiteRequest, body),
-            )
+        return self._call_model(
+            SiteResponse,
+            "POST",
+            f"/api/v1/sites/{_segment(site_id)}/publish",
+            body=_body(PublishSiteRequest, body),
         )
 
     def list_website_releases(self, site_id: str) -> SiteReleasesResponse:
@@ -2271,8 +2229,8 @@ class Operations(BaseClient):
 
         `GET /api/v1/sites/{site_id}/releases`
         """
-        return SiteReleasesResponse.model_validate(
-            self._call("GET", f"/api/v1/sites/{_segment(site_id)}/releases")
+        return self._call_model(
+            SiteReleasesResponse, "GET", f"/api/v1/sites/{_segment(site_id)}/releases"
         )
 
     def update_website_release(
@@ -2298,12 +2256,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/sites/{site_id}/versions`
         """
-        return SiteVersionResponse.model_validate(
-            self._call(
-                "POST",
-                f"/api/v1/sites/{_segment(site_id)}/versions",
-                params={"note": note},
-            )
+        return self._call_model(
+            SiteVersionResponse,
+            "POST",
+            f"/api/v1/sites/{_segment(site_id)}/versions",
+            params={"note": note},
         )
 
     def download_version(self, site_id: str, version_id: str) -> None:
@@ -2323,12 +2280,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/sites/{site_id}/versions/{version_id}/file`
         """
-        return SiteFileResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/sites/{_segment(site_id)}/versions/{_segment(version_id)}/file",
-                params={"path": path},
-            )
+        return self._call_model(
+            SiteFileResponse,
+            "GET",
+            f"/api/v1/sites/{_segment(site_id)}/versions/{_segment(version_id)}/file",
+            params={"path": path},
         )
 
     def list_website_files(self, site_id: str, version_id: str) -> SiteFilesResponse:
@@ -2336,11 +2292,10 @@ class Operations(BaseClient):
 
         `GET /api/v1/sites/{site_id}/versions/{version_id}/files`
         """
-        return SiteFilesResponse.model_validate(
-            self._call(
-                "GET",
-                f"/api/v1/sites/{_segment(site_id)}/versions/{_segment(version_id)}/files",
-            )
+        return self._call_model(
+            SiteFilesResponse,
+            "GET",
+            f"/api/v1/sites/{_segment(site_id)}/versions/{_segment(version_id)}/files",
         )
 
     def list_song_draft_batches(
@@ -2350,12 +2305,11 @@ class Operations(BaseClient):
 
         `GET /api/v1/song-drafts/batches`
         """
-        return SongDraftBatches.model_validate(
-            self._call(
-                "GET",
-                "/api/v1/song-drafts/batches",
-                params={"limit": limit, "offset": offset},
-            )
+        return self._call_model(
+            SongDraftBatches,
+            "GET",
+            "/api/v1/song-drafts/batches",
+            params={"limit": limit, "offset": offset},
         )
 
     def create_song_draft_batch(
@@ -2365,12 +2319,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/song-drafts/batches`
         """
-        return SongDraftBatchDetail.model_validate(
-            self._call(
-                "POST",
-                "/api/v1/song-drafts/batches",
-                body=_body(CreateSongDraftBatch, body),
-            )
+        return self._call_model(
+            SongDraftBatchDetail,
+            "POST",
+            "/api/v1/song-drafts/batches",
+            body=_body(CreateSongDraftBatch, body),
         )
 
     def read_song_draft_batch(self, key: str) -> SongDraftBatchDetail:
@@ -2378,8 +2331,8 @@ class Operations(BaseClient):
 
         `GET /api/v1/song-drafts/batches/{key}`
         """
-        return SongDraftBatchDetail.model_validate(
-            self._call("GET", f"/api/v1/song-drafts/batches/{_segment(key)}")
+        return self._call_model(
+            SongDraftBatchDetail, "GET", f"/api/v1/song-drafts/batches/{_segment(key)}"
         )
 
     def update_song_draft_batch(
@@ -2389,12 +2342,11 @@ class Operations(BaseClient):
 
         `PATCH /api/v1/song-drafts/batches/{key}`
         """
-        return SongDraftBatchDetail.model_validate(
-            self._call(
-                "PATCH",
-                f"/api/v1/song-drafts/batches/{_segment(key)}",
-                body=_body(SongDraftPlaylist, body),
-            )
+        return self._call_model(
+            SongDraftBatchDetail,
+            "PATCH",
+            f"/api/v1/song-drafts/batches/{_segment(key)}",
+            body=_body(SongDraftPlaylist, body),
         )
 
     def sync_song_draft_likes(
@@ -2404,10 +2356,11 @@ class Operations(BaseClient):
 
         `POST /api/v1/song-drafts/sync`
         """
-        return SongDraftSyncResult.model_validate(
-            self._call(
-                "POST", "/api/v1/song-drafts/sync", body=_body(SyncSongDraftLikes, body)
-            )
+        return self._call_model(
+            SongDraftSyncResult,
+            "POST",
+            "/api/v1/song-drafts/sync",
+            body=_body(SyncSongDraftLikes, body),
         )
 
     def update_song_draft(
@@ -2417,12 +2370,11 @@ class Operations(BaseClient):
 
         `PATCH /api/v1/song-drafts/{draft_id}`
         """
-        return SongDraft.model_validate(
-            self._call(
-                "PATCH",
-                f"/api/v1/song-drafts/{_segment(draft_id)}",
-                body=_body(RecordSongDraft, body),
-            )
+        return self._call_model(
+            SongDraft,
+            "PATCH",
+            f"/api/v1/song-drafts/{_segment(draft_id)}",
+            body=_body(RecordSongDraft, body),
         )
 
     def list_state_machines(self) -> MachineCatalog:
@@ -2430,9 +2382,7 @@ class Operations(BaseClient):
 
         `GET /api/v1/state-machines`
         """
-        return MachineCatalog.model_validate(
-            self._call("GET", "/api/v1/state-machines")
-        )
+        return self._call_model(MachineCatalog, "GET", "/api/v1/state-machines")
 
     def read_storage(self) -> dict[str, Any]:
         """Return workspace storage usage by category, limit, and reclaimable space.
@@ -2501,12 +2451,11 @@ class Operations(BaseClient):
 
         `PUT /api/v1/workspace/artists/{asset_id}/accounts`
         """
-        return PublishingArtistOut.model_validate(
-            self._call(
-                "PUT",
-                f"/api/v1/workspace/artists/{_segment(asset_id)}/accounts",
-                body=_body(ArtistAccountsRequest, body),
-            )
+        return self._call_model(
+            PublishingArtistOut,
+            "PUT",
+            f"/api/v1/workspace/artists/{_segment(asset_id)}/accounts",
+            body=_body(ArtistAccountsRequest, body),
         )
 
     def export_workspace(self) -> WorkspaceExportView:
@@ -2516,17 +2465,15 @@ class Operations(BaseClient):
 
         `GET /api/v1/workspace/export`
         """
-        return WorkspaceExportView.model_validate(
-            self._call("GET", "/api/v1/workspace/export")
-        )
+        return self._call_model(WorkspaceExportView, "GET", "/api/v1/workspace/export")
 
     def read_publishing_settings(self) -> PublishingSettingsResponse:
         """Read the publishing settings of the workspace: the Popster channel tags of the full videos (`main`) and of the Reels (`reel`), each artist asset with its account handle on each network, and the networks whose Popster channels take collaborators.
 
         `GET /api/v1/workspace/publishing`
         """
-        return PublishingSettingsResponse.model_validate(
-            self._call("GET", "/api/v1/workspace/publishing")
+        return self._call_model(
+            PublishingSettingsResponse, "GET", "/api/v1/workspace/publishing"
         )
 
     def update_publishing_settings(
@@ -2536,10 +2483,9 @@ class Operations(BaseClient):
 
         `PATCH /api/v1/workspace/publishing`
         """
-        return ChannelTagsOut.model_validate(
-            self._call(
-                "PATCH",
-                "/api/v1/workspace/publishing",
-                body=_body(PublishingSettingsPatch, body),
-            )
+        return self._call_model(
+            ChannelTagsOut,
+            "PATCH",
+            "/api/v1/workspace/publishing",
+            body=_body(PublishingSettingsPatch, body),
         )

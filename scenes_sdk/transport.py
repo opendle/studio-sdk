@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import random
 import time
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime
@@ -14,19 +15,20 @@ from typing import TYPE_CHECKING, Any, Self, cast
 from urllib.parse import quote
 
 import httpx
-from pydantic import BaseModel, TypeAdapter
 
-from .auth import LoginError, api_origin, stored_login
 from .product import PRODUCT
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
     from pathlib import Path
 
+    from pydantic import BaseModel
+
 RETRY_STATUS = frozenset({429, 502, 503, 504})
 _RETRY_METHODS = frozenset({"GET", "HEAD", "PUT", "DELETE"})
 _API = "/api/v1/"
-_BLOCK = 1 << 20
+_PARTIAL_CONTENT = 206
+_RANGE_NOT_SATISFIABLE = 416
 # A server that asks for a longer pause gets the next attempt after this time.
 _LONGEST_PAUSE_S = 60.0
 
@@ -104,16 +106,39 @@ def json_object(data: object) -> dict[str, Any]:
 
 def answer(kind: Any, data: object) -> Any:
     """Return DATA as KIND, for example `list[SomeModel]`."""
+    from pydantic import TypeAdapter
+
     return TypeAdapter[Any](kind).validate_python(data)
 
 
 def as_json(value: object) -> Any:
     """Return response models as JSON-ready data with the field names of the API."""
-    if isinstance(value, BaseModel):
-        return value.model_dump(mode="json", by_alias=True)
+    if isinstance(value, (str, int, float, bool, type(None), dict)):
+        return value
     if isinstance(value, list):
         return [as_json(item) for item in cast("list[object]", value)]
+    from pydantic import BaseModel
+
+    if isinstance(value, BaseModel):
+        return value.model_dump(mode="json", by_alias=True)
     return value
+
+
+def _range_start(response: httpx.Response) -> int | None:
+    """Return the first byte offset of a 206 Content-Range header, or None."""
+    header = response.headers.get("Content-Range", "").strip()
+    if not header.startswith("bytes "):
+        return None
+    span = header[6:].split("/", 1)[0]
+    start, sep, _ = span.partition("-")
+    return int(start) if sep and start.isdecimal() else None
+
+
+def _hash_prefix(path: Path) -> tuple[hashlib._Hash, int]:
+    """Return a SHA-256 hasher and byte count for the existing prefix on disk."""
+    with path.open("rb") as handle:
+        digest = hashlib.file_digest(handle, "sha256")
+        return digest, handle.tell()
 
 
 class Transport(ABC):
@@ -167,6 +192,8 @@ class Transport(ABC):
         The variables have the prefix of the product: `<PREFIX>_API_TOKEN`, and
         `<PREFIX>_API_URL` for another origin than the public app.
         """
+        from .auth import LoginError, api_origin, stored_login
+
         url = api_origin()
         token = os.environ.get(PRODUCT.variable("API_TOKEN"), "").strip()
         if token:
@@ -240,6 +267,11 @@ class Transport(ABC):
 
         return self._attempts(method, path, send, retry=retry, ok_status=ok_status)
 
+    def _backoff(self, attempt: int) -> float:
+        """Return an exponential pause with equal jitter, capped at one minute."""
+        base = min(self.backoff_s * (2**attempt), _LONGEST_PAUSE_S)
+        return base * (0.5 + 0.5 * random.random())
+
     def _attempts(
         self,
         method: str,
@@ -256,7 +288,7 @@ class Transport(ABC):
         attempt = 0
         while True:
             last = not retry or attempt >= self.retries
-            pause = self.backoff_s * 2**attempt
+            pause = self._backoff(attempt)
             try:
                 response = send()
             except httpx.TransportError as exc:
@@ -288,41 +320,99 @@ class Transport(ABC):
     ) -> tuple[int, str]:
         """Download the file of an API path to TARGET. Return its size and SHA-256.
 
-        The content goes in blocks to `<name>.part` next to TARGET, which
-        replaces TARGET when it is complete. A failure that a retry can fix
-        starts the file again. TARGET stays as it is when the download fails.
+        The content streams in blocks to `<name>.part` next to TARGET while
+        computing SHA-256 in-flight, then replaces TARGET atomically. After a
+        retryable failure or dropped connection, the client resumes with an
+        HTTP `Range` request and hashes the existing `.part` prefix if needed.
+        TARGET stays untouched when the download fails.
         TIMEOUT_S limits the wait for the next bytes, not the whole download.
 
         Raises:
             ApiError: When the server refuses the file or does not send it.
-            ValueError: When the content does not have EXPECTED_SHA256.
+            ValueError: When PATH is invalid or content mismatches EXPECTED_SHA256.
 
         """
+        if not path.startswith(_API) or "\\" in path:
+            msg = f"A {PRODUCT.name} request must use a relative API path."
+            raise ValueError(msg)
         part = target.with_name(f"{target.name}.part")
-        size, digest = 0, hashlib.sha256()
-
-        def send() -> httpx.Response:
-            nonlocal size, digest
-            with self._http.stream(
-                "GET",
-                path,
-                headers={"Accept": "*/*"},
-                timeout=httpx.Timeout(timeout_s, connect=10.0),
-            ) as response:
-                if not response.is_success:
-                    response.read()
-                    return response
-                size, digest = 0, hashlib.sha256()
-                with part.open("wb") as file:
-                    for block in response.iter_bytes(_BLOCK):
-                        file.write(block)
-                        digest.update(block)
-                        size += len(block)
-                return response
-
         target.parent.mkdir(parents=True, exist_ok=True)
+        part.unlink(missing_ok=True)
+        size = 0
+        digest = hashlib.sha256()
+        digest_bytes = 0
+        attempt = 0
+
         try:
-            self._attempts("GET", path, send, retry=True)
+            while True:
+                last = attempt >= self.retries
+                have = part.stat().st_size if part.exists() else 0
+                headers = {"Accept": "*/*"}
+                if have:
+                    headers["Range"] = f"bytes={have}-"
+                pause = self._backoff(attempt)
+                try:
+                    with self._http.stream(
+                        "GET",
+                        path,
+                        headers=headers,
+                        timeout=httpx.Timeout(timeout_s, connect=10.0),
+                    ) as response:
+                        if (
+                            response.status_code == _RANGE_NOT_SATISFIABLE
+                            and have > 0
+                            and not last
+                        ):
+                            response.read()
+                            part.unlink(missing_ok=True)
+                            size, digest, digest_bytes = 0, hashlib.sha256(), 0
+                            attempt += 1
+                            continue
+                        if not response.is_success:
+                            response.read()
+                            if last or response.status_code not in RETRY_STATUS:
+                                raise self._error(
+                                    "GET",
+                                    path,
+                                    response.status_code,
+                                    error_detail(response),
+                                    response,
+                                )
+                            pause = max(
+                                pause, min(_retry_after(response), _LONGEST_PAUSE_S)
+                            )
+                        else:
+                            append = (
+                                have > 0
+                                and response.status_code == _PARTIAL_CONTENT
+                                and _range_start(response) in (None, have)
+                            )
+                            if append:
+                                if digest_bytes != have:
+                                    digest, digest_bytes = _hash_prefix(part)
+                                size = digest_bytes
+                                mode = "ab"
+                            else:
+                                size = 0
+                                digest = hashlib.sha256()
+                                digest_bytes = 0
+                                mode = "wb"
+                            with part.open(mode) as file:
+                                for block in response.iter_bytes():
+                                    file.write(block)
+                                    digest.update(block)
+                                    size += len(block)
+                            digest_bytes = size
+                            break
+                except httpx.TransportError as exc:
+                    if last:
+                        detail = f"{type(exc).__name__}: {exc}"
+                        raise self._error("GET", path, 0, detail) from exc
+                    if part.exists() and part.stat().st_size == size:
+                        digest_bytes = size
+                self._sleep(pause)
+                attempt += 1
+
             sha256 = digest.hexdigest()
             if expected_sha256 is not None and sha256 != expected_sha256.lower():
                 msg = f"{path} has the SHA-256 {sha256}, expected {expected_sha256}."
@@ -331,6 +421,28 @@ class Transport(ABC):
         finally:
             part.unlink(missing_ok=True)
         return size, sha256
+
+    def _call_raw(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: Mapping[str, Any] | None = None,
+        body: BaseModel | None = None,
+    ) -> httpx.Response:
+        """Send one API request and return the raw HTTP response."""
+        payload = (
+            None
+            if body is None
+            else body.model_dump(mode="json", by_alias=True, exclude_unset=True)
+        )
+        retry = method in _RETRY_METHODS or bool(
+            payload and (payload.get("idempotency_key") or payload.get("client_ref"))
+        )
+        query = {k: v for k, v in (params or {}).items() if v is not None}
+        return self._send(
+            method, path, retry=retry, params=query or None, json_body=payload
+        )
 
     def _call(
         self,
@@ -341,19 +453,21 @@ class Transport(ABC):
         body: BaseModel | None = None,
     ) -> Any:
         """Send one API request and return the decoded JSON answer, or None."""
-        payload = (
-            None
-            if body is None
-            else body.model_dump(mode="json", by_alias=True, exclude_unset=True)
-        )
-        retry = method in _RETRY_METHODS or bool(
-            payload and (payload.get("idempotency_key") or payload.get("client_ref"))
-        )
-        query = {k: v for k, v in (params or {}).items() if v is not None}
-        response = self._send(
-            method, path, retry=retry, params=query or None, json_body=payload
-        )
+        response = self._call_raw(method, path, params=params, body=body)
         return response.json() if response.content else None
+
+    def _call_model[M: BaseModel](
+        self,
+        model: type[M],
+        method: str,
+        path: str,
+        *,
+        params: Mapping[str, Any] | None = None,
+        body: BaseModel | None = None,
+    ) -> M:
+        """Send one API request and validate the raw JSON bytes into MODEL."""
+        response = self._call_raw(method, path, params=params, body=body)
+        return model.model_validate_json(response.content)
 
     def request(
         self,

@@ -10,12 +10,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import httpx
-
-from . import auth, feedback, reports, update
-from .install import find_folder, install, is_current, setup
 from .product import PRODUCT
-from .transport import ApiError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -30,6 +25,8 @@ def emit(data: object) -> None:
 
 def parser() -> tuple[argparse.ArgumentParser, Any]:
     """Return the parser with the shared commands, and its list of commands."""
+    from . import feedback, reports
+
     root = argparse.ArgumentParser(
         prog=PRODUCT.command,
         description=f"Work with {PRODUCT.name}. "
@@ -68,7 +65,15 @@ def parser() -> tuple[argparse.ArgumentParser, Any]:
     return root, sub
 
 
+def _resolve_client_type[C: Transport](
+    client_type: type[C] | Callable[[], type[C]],
+) -> type[C]:
+    return client_type if isinstance(client_type, type) else client_type()
+
+
 def _login(args: argparse.Namespace, client_type: type[Transport]) -> dict[str, Any]:
+    from . import auth
+
     if args.finish:
         origin = auth.finish(args.finish)
     else:
@@ -89,6 +94,10 @@ def _login(args: argparse.Namespace, client_type: type[Transport]) -> dict[str, 
 
 def doctor(client_type: type[Transport]) -> tuple[dict[str, Any], bool]:
     """Check the parts of the setup. Each problem has its command."""
+    from . import auth, update
+    from .install import find_folder, is_current
+    from .transport import ApiError
+
     todo: list[str] = []
     folder = find_folder(Path.cwd())
     if folder is None:
@@ -118,24 +127,37 @@ def doctor(client_type: type[Transport]) -> tuple[dict[str, Any], bool]:
     return result, not todo
 
 
-def _local(args: argparse.Namespace, client_type: type[Transport]) -> int | None:
+def _local(
+    args: argparse.Namespace,
+    client_type: type[Transport] | Callable[[], type[Transport]],
+) -> int | None:
     """Run a command that needs no access. Return None for the other commands."""
     healthy = True
     match args.cmd:
         case "setup":
+            from .install import setup
+
             emit(setup(args.folder))
         case "skills":
+            from .install import install
+
             emit(install(args.project)._asdict())
         case "feedback":
+            from . import feedback
+
             emit(feedback.report(args))
         case "login":
-            emit(_login(args, client_type))
+            emit(_login(args, _resolve_client_type(client_type)))
         case "logout":
+            from . import auth
+
             emit({"signed_out": auth.logout(auth.api_origin())})
         case "update":
+            from . import update
+
             emit(update.update())
         case "doctor":
-            result, healthy = doctor(client_type)
+            result, healthy = doctor(_resolve_client_type(client_type))
             emit(result)
         case _:
             return None
@@ -162,8 +184,12 @@ def _remote[C: Transport](
         case "api":
             emit(_api(args, client))
         case "reports":
+            from . import reports
+
             emit(reports.list_reports(args, client))
         case "report":
+            from . import reports
+
             emit(reports.report(args, client))
         case _:
             return command(args, client)
@@ -173,7 +199,7 @@ def _remote[C: Transport](
 def run[C: Transport](
     root: argparse.ArgumentParser,
     argv: Sequence[str] | None,
-    client_type: type[C],
+    client_type: type[C] | Callable[[], type[C]],
     command: Callable[[argparse.Namespace, C], int],
 ) -> int:
     """Run one command and return its exit code. COMMAND runs those of the SDK."""
@@ -181,18 +207,28 @@ def run[C: Transport](
     try:
         code = _local(args, client_type)
         if code is None:
-            with client_type.from_env() as client:
+            resolved = _resolve_client_type(client_type)
+            with resolved.from_env() as client:
                 code = _remote(args, client, command)
     except (
         TypeError,
         ValueError,
         OSError,
-        ApiError,
-        httpx.HTTPError,
         subprocess.TimeoutExpired,
     ) as exc:
         print(f"{PRODUCT.command}: {exc}", file=sys.stderr)
         return 1
+    except Exception as exc:
+        from .transport import ApiError
+
+        if isinstance(exc, ApiError):
+            print(f"{PRODUCT.command}: {exc}", file=sys.stderr)
+            return 1
+        httpx_mod = sys.modules.get("httpx")
+        if httpx_mod is not None and isinstance(exc, httpx_mod.HTTPError):
+            print(f"{PRODUCT.command}: {exc}", file=sys.stderr)
+            return 1
+        raise
     return code
 
 
@@ -201,5 +237,7 @@ def main(command: Callable[[], int]) -> None:
     code = command()
     sys.stdout.flush()
     if sys.argv[1:2] != ["update"]:
+        from . import update
+
         update.after_command()
     raise SystemExit(code)
