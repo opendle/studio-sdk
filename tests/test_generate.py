@@ -1,4 +1,4 @@
-"""Check the packages of `studio generate` against an in-memory queue."""
+"""Check the packages of `scenes generate` against an in-memory queue."""
 
 import hashlib
 import json
@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from studio_sdk import StudioClient, StudioError, cli, generate
+from scenes_sdk import ScenesClient, ScenesError, cli, generate
 
 SHOTS = [
     {"id": "shot-1", "code": "S01", "overlap_start_s": 0, "overlap_end_s": 0},
@@ -48,22 +48,22 @@ def queue(monkeypatch):
         return "known" if known else f"media-{len(fake.uploads)}"
 
     def client():
-        return StudioClient(
-            "https://studio.example.org",
+        return ScenesClient(
+            "https://scenes.example.org",
             "example",
             transport=httpx.MockTransport(handle),
             sleep=lambda _: None,
         )
 
-    monkeypatch.setattr(StudioClient, "from_env", client)
-    monkeypatch.setattr(StudioClient, "upload_media_id", upload)
+    monkeypatch.setattr(ScenesClient, "from_env", client)
+    monkeypatch.setattr(ScenesClient, "upload_media_id", upload)
     monkeypatch.setattr(
-        StudioClient,
+        ScenesClient,
         "project_detail",
         lambda *_: {"project": {"id": "project-1"}, "shots": SHOTS},
     )
     monkeypatch.setattr(
-        StudioClient,
+        ScenesClient,
         "find_media",
         lambda _, sha256: SimpleNamespace(
             items=[
@@ -80,7 +80,7 @@ def queue(monkeypatch):
         task = generate.GpuTaskOut.model_construct(**{**TASK, "state": state})
         return SimpleNamespace(task=task)
 
-    monkeypatch.setattr(StudioClient, "read_gpu_task", read)
+    monkeypatch.setattr(ScenesClient, "read_gpu_task", read)
     monkeypatch.setattr(
         generate.EnqueueResponse,
         "model_validate",
@@ -200,7 +200,7 @@ def test_dry_run_prints_the_request_that_would_be_sent(queue, tmp_path, capsys):
 @pytest.mark.parametrize(
     ("states", "code"),
     [
-        (["queued", StudioError("GET", "/", 503, "later"), "completed"], 0),
+        (["queued", ScenesError("GET", "/", 503, "later"), "completed"], 0),
         (["running", "failed"], 1),
         (["cancelled"], 1),
         (["unconfirmed"], 1),

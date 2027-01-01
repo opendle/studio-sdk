@@ -3,8 +3,8 @@ requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "opendle-studio-sdk"
-version = "0.12.0"
+name = "scenes-sdk"
+version = "0.13.0"
 description = "Python client, CLI and agent skills for Scenes.run"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,7 +18,8 @@ Repository = "https://github.com/scenes-run/scenes-sdk"
 Issues = "https://github.com/scenes-run/scenes-sdk/issues"
 
 [project.scripts]
-studio = "studio_sdk.cli:main"
+scenes = "scenes_sdk.cli:main"
+studio = "scenes_sdk.cli:main"
 
 [dependency-groups]
 dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1"]
@@ -27,11 +28,11 @@ dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1"]
 exclude-newer = "14 days"
 
 [tool.hatch.build.targets.wheel]
-packages = ["studio_sdk"]
+packages = ["scenes_sdk"]
 
 [tool.ruff]
 target-version = "py312"
 
 [tool.mypy]
 strict = true
-files = ["studio_sdk"]
+files = ["scenes_sdk"]

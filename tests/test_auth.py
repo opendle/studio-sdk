@@ -5,9 +5,9 @@ import time
 import httpx
 import pytest
 
-from studio_sdk import StudioClient, auth
+from scenes_sdk import ScenesClient, auth
 
-ORIGIN = "https://studio.example.org"
+ORIGIN = "https://scenes.example.org"
 
 
 @pytest.fixture
@@ -65,7 +65,7 @@ def test_denied_access_stores_nothing(server):
 
 
 def test_client_renews_an_old_or_replaced_token(server, monkeypatch):
-    monkeypatch.setenv("STUDIO_API_URL", ORIGIN)
+    monkeypatch.setenv("SCENES_API_URL", ORIGIN)
     query = sign_in()
     auth.finish(f"{query['redirect_uri']}?code=example&state={query['state']}")
     seen = []
@@ -75,7 +75,7 @@ def test_client_renews_an_old_or_replaced_token(server, monkeypatch):
         refused = seen == ["Bearer access-1"]
         return httpx.Response(401 if refused else 200, json={"items": []})
 
-    with StudioClient.from_env(transport=httpx.MockTransport(handle)) as client:
+    with ScenesClient.from_env(transport=httpx.MockTransport(handle)) as client:
         client.list_projects()
         assert seen == ["Bearer access-1", "Bearer access-2"]
         record = auth.read_json(auth.config_dir() / "login.json")
@@ -89,16 +89,16 @@ def test_client_renews_an_old_or_replaced_token(server, monkeypatch):
 def test_token_of_the_environment_wins_and_no_access_names_the_command(
     server, monkeypatch
 ):
-    with pytest.raises(auth.LoginError, match="studio login"):
-        StudioClient.from_env()
-    monkeypatch.setenv("STUDIO_API_TOKEN", "example")
+    with pytest.raises(auth.LoginError, match="scenes login"):
+        ScenesClient.from_env()
+    monkeypatch.setenv("SCENES_API_TOKEN", "example")
 
     def handle(request):
         assert request.url.host == "app.scenes.run"
         assert request.headers["authorization"] == "Bearer example"
         return httpx.Response(200, json={"items": []})
 
-    with StudioClient.from_env(transport=httpx.MockTransport(handle)) as client:
+    with ScenesClient.from_env(transport=httpx.MockTransport(handle)) as client:
         client.list_projects()
 
 

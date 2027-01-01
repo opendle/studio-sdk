@@ -9,9 +9,9 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from studio_sdk import StudioClient, StudioError, cli
-from studio_sdk.install import SKILLS, install
-from studio_sdk.models import CreateRevisionRequest
+from scenes_sdk import ScenesClient, ScenesError, cli
+from scenes_sdk.install import SKILLS, install
+from scenes_sdk.models import CreateRevisionRequest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,26 +38,26 @@ def test_sdk_contract():
         )
         for operation in methods.values():
             if tool := operation.get("x-mcp"):
-                assert hasattr(StudioClient, tool["name"])
-                generated.add("studio_" + tool["name"])
+                assert hasattr(ScenesClient, tool["name"])
+                generated.add("scenes_" + tool["name"])
     for name in re.findall(
         r'"\$ref": "#/components/schemas/([^"]+)"', json.dumps(spec)
     ):
         assert name in spec["components"]["schemas"]
     # The server exposes a separate binary upload adapter through MCP.
     for skill in SKILLS.glob("*/SKILL.md"):
-        assert set(re.findall(r"\bstudio_\w+", skill.read_text())) <= generated | {
-            "studio_upload_media"
+        assert set(re.findall(r"\bscenes_\w+", skill.read_text())) <= generated | {
+            "scenes_upload_media"
         }
 
 
 def test_install_preserves_customization(tmp_path):
     first = install(tmp_path)
-    assert {"studio", "studio-feedback", "studio-review"} <= set(first.skills)
+    assert {"scenes", "scenes-feedback", "scenes-review"} <= set(first.skills)
     assert install(tmp_path) == first
-    path = tmp_path / ".agents/skills/studio/SKILL.md"
+    path = tmp_path / ".agents/skills/scenes/SKILL.md"
     path.write_text("local notes")
-    assert install(tmp_path).kept == ["studio"]
+    assert install(tmp_path).kept == ["scenes"]
     assert path.read_text() == "local notes"
 
 
@@ -65,15 +65,15 @@ def test_credential_scope_and_retry():
     calls = []
 
     def handle(request):
-        assert request.url.host == "studio.example.org"
+        assert request.url.host == "scenes.example.org"
         assert request.headers["authorization"] == "Bearer example"
         calls.append(request.method)
         if len(calls) == 2:
             return httpx.Response(200, json={"items": []})
         return httpx.Response(503, json={"detail": "try later"})
 
-    with StudioClient(
-        "https://studio.example.org",
+    with ScenesClient(
+        "https://scenes.example.org",
         "example",
         transport=httpx.MockTransport(handle),
         sleep=lambda _: None,
@@ -81,7 +81,7 @@ def test_credential_scope_and_retry():
         assert client.list_projects() == {"items": []}
         with pytest.raises(ValidationError):
             client.create_project({"title": "Test", "typo": True})
-        with pytest.raises(StudioError, match="try later"):
+        with pytest.raises(ScenesError, match="try later"):
             client.create_project({"title": "Test"})
     assert calls == ["GET", "GET", "POST"]
 
@@ -102,7 +102,7 @@ def test_resumable_upload(tmp_path):
                     "max_bytes": 100,
                     "expires_at": "2030-01-01T00:00:00Z",
                     "upload_path": "/api/v1/media/uploads/test",
-                    "upload_url": "https://studio.example.org/api/v1/media/uploads/test",
+                    "upload_url": "https://scenes.example.org/api/v1/media/uploads/test",
                 },
             )
         parts.append(request.headers["content-range"])
@@ -126,8 +126,8 @@ def test_resumable_upload(tmp_path):
             },
         )
 
-    with StudioClient(
-        "https://studio.example.org",
+    with ScenesClient(
+        "https://scenes.example.org",
         "example",
         transport=httpx.MockTransport(handle),
         sleep=lambda _: None,
@@ -140,8 +140,8 @@ def test_resumable_upload(tmp_path):
 def test_submit_only_uploads_explicit_inputs(monkeypatch, tmp_path):
     import argparse
 
-    from studio_sdk import commands
-    from studio_sdk.cli import submit
+    from scenes_sdk import commands
+    from scenes_sdk.cli import submit
 
     parser = argparse.ArgumentParser()
     p, _ = commands.add_parsers(parser.add_subparsers(dest="cmd"))
@@ -168,16 +168,16 @@ def test_submit_only_uploads_explicit_inputs(monkeypatch, tmp_path):
     def capture(self, project, request):
         assert project == "demo"
         sent.append(request)
-        raise StudioError("POST", "/example", 409, "stop after validation")
+        raise ScenesError("POST", "/example", 409, "stop after validation")
 
-    monkeypatch.setattr(StudioClient, "create_revision", capture)
-    with StudioClient(
-        "https://studio.example.org",
+    monkeypatch.setattr(ScenesClient, "create_revision", capture)
+    with ScenesClient(
+        "https://scenes.example.org",
         "example",
         transport=httpx.MockTransport(lambda _: pytest.fail("unexpected upload")),
     ) as client:
         for _ in range(2):
-            with pytest.raises(StudioError):
+            with pytest.raises(ScenesError):
                 submit(args, client)
     assert isinstance(sent[0], CreateRevisionRequest)
     assert (
@@ -210,8 +210,8 @@ def test_private_compute_and_restrictions():
         }
         return httpx.Response(200, json={"id": "test", "state": "queued"})
 
-    with StudioClient(
-        "https://studio.example.org", "example", transport=httpx.MockTransport(response)
+    with ScenesClient(
+        "https://scenes.example.org", "example", transport=httpx.MockTransport(response)
     ) as client:
         assert client.identity().restricted
         assert client.read_compute()["preference"] == "own"
@@ -236,8 +236,8 @@ def test_private_batch_returns_a_job_per_frame():
             },
         )
 
-    with StudioClient(
-        "https://studio.example.org", "example", transport=httpx.MockTransport(response)
+    with ScenesClient(
+        "https://scenes.example.org", "example", transport=httpx.MockTransport(response)
     ) as client:
         result = client.queue_compute_job(
             {"kind": "blender", "media_id": "scene", "frame": 12, "end_frame": 15}
@@ -274,11 +274,11 @@ def test_compute_submit(monkeypatch, tmp_path, capsys, name, frames, role, job):
         assert (file, media_role) == (path, role)
         return "m1"
 
-    client = StudioClient(
-        "https://studio.example.org", "example", transport=httpx.MockTransport(response)
+    client = ScenesClient(
+        "https://scenes.example.org", "example", transport=httpx.MockTransport(response)
     )
-    monkeypatch.setattr(StudioClient, "from_env", lambda: client)
-    monkeypatch.setattr(StudioClient, "upload_media_id", upload)
+    monkeypatch.setattr(ScenesClient, "from_env", lambda: client)
+    monkeypatch.setattr(ScenesClient, "upload_media_id", upload)
     options = ["--frames", frames] if frames else []
     assert cli.run(["compute", "submit", str(path), *options]) == 0
     assert sent == [{**job, "media_id": "m1"}]
@@ -306,8 +306,8 @@ def test_compute_submit_refuses_before_upload(tmp_path, name, frames, preference
         return httpx.Response(200, json={"preference": preference})
 
     with (
-        StudioClient(
-            "https://studio.example.org",
+        ScenesClient(
+            "https://scenes.example.org",
             "example",
             transport=httpx.MockTransport(response),
         ) as client,
@@ -322,9 +322,9 @@ def test_compute_jobs_by_id(monkeypatch, capsys):
         ids = request.url.params.get_list("job_id")
         return httpx.Response(200, json={"jobs": [{"id": key} for key in ids]})
 
-    client = StudioClient(
-        "https://studio.example.org", "example", transport=httpx.MockTransport(response)
+    client = ScenesClient(
+        "https://scenes.example.org", "example", transport=httpx.MockTransport(response)
     )
-    monkeypatch.setattr(StudioClient, "from_env", lambda: client)
+    monkeypatch.setattr(ScenesClient, "from_env", lambda: client)
     assert cli.run(["compute", "jobs", "j1", "j2"]) == 0
     assert json.loads(capsys.readouterr().out) == [{"id": "j1"}, {"id": "j2"}]

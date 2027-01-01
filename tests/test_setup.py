@@ -4,17 +4,17 @@ import json
 
 import pytest
 
-from studio_sdk import install, update
-from studio_sdk.cli import run
+from scenes_sdk import install, update
+from scenes_sdk.cli import run
 
 
 def test_setup_makes_a_folder_and_keeps_the_text_of_the_user(tmp_path):
     root = tmp_path / "films"
     install.setup(root)
     agents = root / "AGENTS.md"
-    assert "studio-feedback" in agents.read_text()
+    assert "scenes-feedback" in agents.read_text()
     assert (root / "CLAUDE.md").read_text() == "@AGENTS.md\n"
-    assert (root / ".claude/skills/studio/SKILL.md").is_file()
+    assert (root / ".claude/skills/scenes/SKILL.md").is_file()
 
     text = agents.read_text().replace("ask each time", "always")
     old = text.replace("This folder is for films", "An older sentence")
@@ -37,23 +37,23 @@ def test_refresh_updates_only_untouched_skills(tmp_path):
     manifest = tmp_path / ".agents" / install.MANIFEST
     data = json.loads(manifest.read_text())
     data["version"] = "0.0.1"
-    for name, text in (("studio", "older release"), ("studio-gone", "removed")):
+    for name, text in (("scenes", "older release"), ("scenes-gone", "removed")):
         (skills / name).mkdir(exist_ok=True)
         (skills / name / "SKILL.md").write_text(text)
         data["skills"][name] = install._hash(text.encode())
     manifest.write_text(json.dumps(data))
-    (skills / "studio-review/SKILL.md").write_text("my version")
+    (skills / "scenes-review/SKILL.md").write_text("my version")
     (skills / "my-style").mkdir()
 
     assert not install.is_current(tmp_path)
-    assert install.refresh(tmp_path).kept == ["studio-review"]
+    assert install.refresh(tmp_path).kept == ["scenes-review"]
     assert install.is_current(tmp_path)
-    assert "older release" not in (skills / "studio/SKILL.md").read_text()
-    assert (skills / "studio-review/SKILL.md").read_text() == "my version"
-    assert not (skills / "studio-gone").exists()
+    assert "older release" not in (skills / "scenes/SKILL.md").read_text()
+    assert (skills / "scenes-review/SKILL.md").read_text() == "my version"
+    assert not (skills / "scenes-gone").exists()
     assert (skills / "my-style").is_dir()
     # The next release still knows that the user changed this file.
-    assert install.refresh(tmp_path).kept == ["studio-review"]
+    assert install.refresh(tmp_path).kept == ["scenes-review"]
 
 
 def test_automatic_update_is_daily_and_never_fails_a_command(
@@ -70,7 +70,7 @@ def test_automatic_update_is_daily_and_never_fails_a_command(
     monkeypatch.setattr(update, "update", fail)
     update.after_command()
     assert not calls
-    monkeypatch.delenv("STUDIO_NO_UPDATE")
+    monkeypatch.delenv("SCENES_NO_UPDATE")
     monkeypatch.delenv("CI", raising=False)
     update.after_command()
     update.after_command()
@@ -82,7 +82,7 @@ def test_doctor_names_the_missing_parts(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     assert run(["doctor"]) == 1
     todo = " ".join(json.loads(capsys.readouterr().out)["todo"])
-    assert "studio setup" in todo and "studio login" in todo
+    assert "scenes setup" in todo and "scenes login" in todo
 
 
 def test_home_folder_is_refused(monkeypatch, tmp_path):

@@ -6,8 +6,8 @@ import subprocess
 import httpx
 import pytest
 
-from studio_sdk import feedback
-from studio_sdk.cli import run
+from scenes_sdk import feedback
+from scenes_sdk.cli import run
 
 REPORT = [
     "feedback",
@@ -85,13 +85,13 @@ def test_preview_and_publish(monkeypatch, capsys):
     def github(args, *, input, env, **kwargs):
         assert args[:2] == ["gh", "api"]
         assert "repos/scenes-run/scenes-sdk/issues" in args
-        assert "STUDIO_API_TOKEN" not in env
+        assert "SCENES_API_TOKEN" not in env
         calls.append(json.loads(input))
         return subprocess.CompletedProcess(
             args, 0, stdout="https://github.com/scenes-run/scenes-sdk/issues/1\n"
         )
 
-    monkeypatch.setenv("STUDIO_API_TOKEN", "fictional")
+    monkeypatch.setenv("SCENES_API_TOKEN", "fictional")
     monkeypatch.setattr(subprocess, "run", github)
     assert run(REPORT) == 0
     preview = json.loads(capsys.readouterr().out)
@@ -108,7 +108,7 @@ def test_preview_and_publish(monkeypatch, capsys):
     [
         "Bearer fictional",
         "password=example",
-        "https://studio.example.org/private",
+        "https://scenes.example.org/private",
         "gpuserver://join#fictional",
         "copied " + "x-y_" * 10 + "abc",
         "/home/example/test",

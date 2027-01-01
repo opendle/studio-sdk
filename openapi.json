@@ -2512,7 +2512,7 @@
                 "type": "null"
               }
             ],
-            "description": "The result. Null when Studio deleted it.",
+            "description": "The result. Null when Scenes deleted it.",
             "title": "Output Media Id"
           },
           "params": {
@@ -3489,7 +3489,7 @@
                 "type": "null"
               }
             ],
-            "description": "Optional Studio audio revision linked to this clip.",
+            "description": "Optional Scenes audio revision linked to this clip.",
             "title": "Revision Id"
           },
           "sort_order": {
@@ -5294,7 +5294,7 @@
       },
       "DistributionRequest": {
         "additionalProperties": false,
-        "description": "Change the distribution fields (a record of the store release; Studio sends nothing).",
+        "description": "Change the distribution fields (a record of the store release; Scenes sends nothing).",
         "properties": {
           "album_url": {
             "anyOf": [
@@ -5662,11 +5662,11 @@
       },
       "EnqueueGpuTaskRequest": {
         "additionalProperties": false,
-        "description": "Add a generation task. `payload` is a `studio.generation-task/v1` document.",
+        "description": "Add a generation task. `payload` is a `scenes.generation-task/v1` document.",
         "properties": {
           "draft": {
             "default": false,
-            "description": "Make a cheap draft first. When the owner approves it, Studio queues the same package at full quality.",
+            "description": "Make a cheap draft first. When the owner approves it, Scenes queues the same package at full quality.",
             "title": "Draft",
             "type": "boolean"
           },
@@ -5760,7 +5760,7 @@
       },
       "EnqueueResponse": {
         "additionalProperties": true,
-        "description": "The queued task. `created` is false when Studio returns an existing task.",
+        "description": "The queued task. `created` is false when Scenes returns an existing task.",
         "properties": {
           "created": {
             "title": "Created",
@@ -6871,7 +6871,7 @@
       },
       "GenerationTaskPayload": {
         "additionalProperties": true,
-        "description": "A `studio.generation-task/v1` document.\n\nFields that this model does not name (clock, seconds, frames, fps, size,\npreset, seed, language, pictures, videos, guide, and others) stay as sent.\n`providers` limits the providers that may run the task (gpugen).",
+        "description": "A `scenes.generation-task/v1` document.\n\nFields that this model does not name (clock, seconds, frames, fps, size,\npreset, seed, language, pictures, videos, guide, and others) stay as sent.\n`providers` limits the providers that may run the task (gpugen).",
         "properties": {
           "backend": {
             "enum": [
@@ -7018,7 +7018,10 @@
             "title": "Review"
           },
           "schema": {
-            "const": "studio.generation-task/v1",
+            "enum": [
+              "scenes.generation-task/v1",
+              "studio.generation-task/v1"
+            ],
             "title": "Schema",
             "type": "string"
           },
@@ -10053,7 +10056,7 @@
         "type": "object"
       },
       "MachineCatalog": {
-        "description": "The state machines of Studio, in group order.",
+        "description": "The state machines of Scenes, in group order.",
         "properties": {
           "machines": {
             "items": {
@@ -11159,7 +11162,7 @@
       },
       "PackageSources": {
         "additionalProperties": false,
-        "description": "The approved sources of the package. Studio adds their hashes.",
+        "description": "The approved sources of the package. Scenes adds their hashes.",
         "properties": {
           "audio_media_id": {
             "anyOf": [
@@ -11359,7 +11362,7 @@
       },
       "PlanReleaseRequest": {
         "additionalProperties": false,
-        "description": "Plan the publications of a release from day 0.\n\nWithout `release_date`, day 0 is the planned release date of the\nproject. Without `reel_revision_ids`, the Reels are the approved Reels\nof the project in the order of their start in the master.\n\n`schedule` (the `publish` capability) also schedules the posts in\nPopster: each planned slot that passes the readiness check goes to\nPopster at its slot time, and each slot that Popster has but did not\nsend moves to its new time. Without it, Studio only writes the plan.",
+        "description": "Plan the publications of a release from day 0.\n\nWithout `release_date`, day 0 is the planned release date of the\nproject. Without `reel_revision_ids`, the Reels are the approved Reels\nof the project in the order of their start in the master.\n\n`schedule` (the `publish` capability) also schedules the posts in\nPopster: each planned slot that passes the readiness check goes to\nPopster at its slot time, and each slot that Popster has but did not\nsend moves to its new time. Without it, Scenes only writes the plan.",
         "properties": {
           "reel_revision_ids": {
             "anyOf": [
@@ -11751,9 +11754,9 @@
               "blender",
               "browser",
               "transcode",
-              "studio-playback",
-              "studio-social",
-              "studio-vocals",
+              "scenes-playback",
+              "scenes-social",
+              "scenes-vocals",
               "stems",
               "demucs",
               "transcribe",
@@ -11812,7 +11815,7 @@
             "type": "array"
           },
           "drained": {
-            "description": "It is paused in Studio.",
+            "description": "It is paused in Scenes.",
             "title": "Drained",
             "type": "boolean"
           },
@@ -13524,7 +13527,7 @@
       },
       "ProjectUpdateResponse": {
         "additionalProperties": true,
-        "description": "An updated project and the cleanup counts if Studio released media.",
+        "description": "An updated project and the cleanup counts if Scenes released media.",
         "properties": {
           "cleanup": {
             "anyOf": [
@@ -14631,7 +14634,7 @@
       },
       "PublishToPopsterRequest": {
         "additionalProperties": false,
-        "description": "Send an approved revision to Popster as a released publication.\n\nStudio sets the post kind from the revision (`reel` or `video`) and always\nsends the publication as released. When the project has a release package,\nit must be approved, and it gives the title, text, YouTube settings,\nthumbnail, captions, and per-network overrides of each field that the\nrequest does not send. Without `channel_ids`, the channels are those with\nthe workspace channel tags (`main` for the main video, `reel` for a\nReel). Each channel that takes collaborators gets the account handles of\nthe project artists on its network.\n\n`text` is the YouTube description of the main video; `post_text` is the\ntext of its other channels (default: the package `post_text`). A Reel\nhas one text. `follow_up` is the comment under each post with the release\npage link (default: the text of `read_release` `public.follow_up`; `\"\"`\nsends none).",
+        "description": "Send an approved revision to Popster as a released publication.\n\nScenes sets the post kind from the revision (`reel` or `video`) and always\nsends the publication as released. When the project has a release package,\nit must be approved, and it gives the title, text, YouTube settings,\nthumbnail, captions, and per-network overrides of each field that the\nrequest does not send. Without `channel_ids`, the channels are those with\nthe workspace channel tags (`main` for the main video, `reel` for a\nReel). Each channel that takes collaborators gets the account handles of\nthe project artists on its network.\n\n`text` is the YouTube description of the main video; `post_text` is the\ntext of its other channels (default: the package `post_text`). A Reel\nhas one text. `follow_up` is the comment under each post with the release\npage link (default: the text of `read_release` `public.follow_up`; `\"\"`\nsends none).",
         "properties": {
           "ai_generated": {
             "anyOf": [
@@ -20806,7 +20809,7 @@
       },
       "SlotScheduleOut": {
         "additionalProperties": true,
-        "description": "What a schedule request did with one slot of the plan.\n\n`queued`: Studio queued its Popster publication job at the slot time.\n`moved`: Popster had the publication; it moved to the new slot time.\n`kept`: Popster has it, or a job sends it; it keeps its time.\n`not_ready`: the readiness check (or the publish check) gives errors.\n`failed`: the last send failed; retry its job.\n`refused`: Popster did not move the publication (`popster_refused`).",
+        "description": "What a schedule request did with one slot of the plan.\n\n`queued`: Scenes queued its Popster publication job at the slot time.\n`moved`: Popster had the publication; it moved to the new slot time.\n`kept`: Popster has it, or a job sends it; it keeps its time.\n`not_ready`: the readiness check (or the publish check) gives errors.\n`failed`: the last send failed; retry its job.\n`refused`: Popster did not move the publication (`popster_refused`).",
         "properties": {
           "outcome": {
             "enum": [
@@ -21927,7 +21930,7 @@
       },
       "TaskFile": {
         "additionalProperties": false,
-        "description": "One input file of a task. Studio checks that the media has this SHA-256.",
+        "description": "One input file of a task. Scenes checks that the media has this SHA-256.",
         "properties": {
           "bytes": {
             "minimum": 1.0,
@@ -22326,7 +22329,7 @@
             "title": "Bpm"
           },
           "clock_map": {
-            "description": "Parts of the current clock that this push moves, for example song sections that a film clock places in their scenes. A current cue inside a part moves by `to_start - from_start` before its marks carry over; a cue in two parts can match a pushed cue at each place. Studio does not store the map.",
+            "description": "Parts of the current clock that this push moves, for example song sections that a film clock places in their scenes. A current cue inside a part moves by `to_start - from_start` before its marks carry over; a cue in two parts can match a pushed cue at each place. Scenes does not store the map.",
             "items": {
               "$ref": "#/components/schemas/ClockMove"
             },
@@ -22852,8 +22855,8 @@
             "anyOf": [
               {
                 "enum": [
-                  "studio-playback",
-                  "studio-social"
+                  "scenes-playback",
+                  "scenes-social"
                 ],
                 "type": "string"
               },
@@ -22861,7 +22864,7 @@
                 "type": "null"
               }
             ],
-            "description": "`studio-playback`: 4 Mb/s with seek points. `studio-social`: at most 1080p and `rate`.",
+            "description": "`scenes-playback`: 4 Mb/s with seek points. `scenes-social`: at most 1080p and `rate`.",
             "title": "Profile"
           },
           "rate": {
@@ -22875,7 +22878,7 @@
                 "type": "null"
               }
             ],
-            "description": "Highest video bits per second. Only for `studio-social`, which needs it.",
+            "description": "Highest video bits per second. Only for `scenes-social`, which needs it.",
             "title": "Rate"
           },
           "reel": {
@@ -22887,7 +22890,7 @@
                 "type": "null"
               }
             ],
-            "description": "Portrait. Only for `studio-social`, which needs it.",
+            "description": "Portrait. Only for `scenes-social`, which needs it.",
             "title": "Reel"
           }
         },
@@ -23035,7 +23038,7 @@
         "type": "object"
       },
       "TransitionSpec": {
-        "description": "An event from a set of states and the state it produces.\n\nA null target means the event keeps the stored state. A null capability\nmeans the event runs inside Studio.",
+        "description": "An event from a set of states and the state it produces.\n\nA null target means the event keeps the stored state. A null capability\nmeans the event runs inside Scenes.",
         "properties": {
           "capability": {
             "anyOf": [
@@ -26798,7 +26801,7 @@
     },
     "/api/v1/asset-items/{item_id}": {
       "delete": {
-        "description": "Delete an asset image or 3D model. An approved item needs the `delete` capability. Studio removes the item from the pins of each binding; its files stay restorable for 7 days.",
+        "description": "Delete an asset image or 3D model. An approved item needs the `delete` capability. Scenes removes the item from the pins of each binding; its files stay restorable for 7 days.",
         "operationId": "delete_asset_item_api_v1_asset_items__item_id__delete",
         "parameters": [
           {
@@ -26832,7 +26835,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Delete an asset image or 3D model. An approved item needs the `delete` capability. Studio removes the item from the pins of each binding; its files stay restorable for 7 days.",
+          "description": "Delete an asset image or 3D model. An approved item needs the `delete` capability. Scenes removes the item from the pins of each binding; its files stay restorable for 7 days.",
           "destructive": true,
           "name": "delete_asset_item"
         }
@@ -26909,7 +26912,7 @@
     },
     "/api/v1/asset-items/{item_id}/move": {
       "post": {
-        "description": "Move an asset image to another asset or subgroup. The image ID, approval, comments, and recipe stay with it. Studio transfers explicit project and shot pins to the destination. Clear a 3D camera pin before moving an image between assets. Send expected_row_version to refuse a stale move.",
+        "description": "Move an asset image to another asset or subgroup. The image ID, approval, comments, and recipe stay with it. Scenes transfers explicit project and shot pins to the destination. Clear a 3D camera pin before moving an image between assets. Send expected_row_version to refuse a stale move.",
         "operationId": "move_asset_image_api_v1_asset_items__item_id__move_post",
         "parameters": [
           {
@@ -26973,14 +26976,14 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Move an asset image to another asset or subgroup. The image ID, approval, comments, and recipe stay with it. Studio transfers explicit project and shot pins to the destination. Clear a 3D camera pin before moving an image between assets. Send expected_row_version to refuse a stale move.",
+          "description": "Move an asset image to another asset or subgroup. The image ID, approval, comments, and recipe stay with it. Scenes transfers explicit project and shot pins to the destination. Clear a 3D camera pin before moving an image between assets. Send expected_row_version to refuse a stale move.",
           "name": "move_asset_image"
         }
       }
     },
     "/api/v1/asset-items/{item_id}/proxy": {
       "put": {
-        "description": "Build the light proxy of a 3D model again. `max_triangles` sets the limit of this model and its later versions; null uses the limit of the workspace. The build replaces a supplied `metadata.proxy_media_id`. Studio builds the proxies of assembly models by itself. `studio_read_assembly` shows the state.",
+        "description": "Build the light proxy of a 3D model again. `max_triangles` sets the limit of this model and its later versions; null uses the limit of the workspace. The build replaces a supplied `metadata.proxy_media_id`. Scenes builds the proxies of assembly models by itself. `scenes_read_assembly` shows the state.",
         "operationId": "rebuild_model_proxy_api_v1_asset_items__item_id__proxy_put",
         "parameters": [
           {
@@ -27033,7 +27036,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Build the light proxy of a 3D model again. `max_triangles` sets the limit of this model and its later versions; null uses the limit of the workspace. The build replaces a supplied `metadata.proxy_media_id`. Studio builds the proxies of assembly models by itself. `studio_read_assembly` shows the state.",
+          "description": "Build the light proxy of a 3D model again. `max_triangles` sets the limit of this model and its later versions; null uses the limit of the workspace. The build replaces a supplied `metadata.proxy_media_id`. Scenes builds the proxies of assembly models by itself. `scenes_read_assembly` shows the state.",
           "name": "rebuild_model_proxy"
         }
       }
@@ -27663,7 +27666,7 @@
         }
       },
       "get": {
-        "description": "Inspect an asset, its subgroups, items, links and usage. Set `include_ineligible` to inspect rejected or do_not_use items and `include_superseded` for the versions that a newer one replaced. Use studio_resolve_project_assets for approved generation references.",
+        "description": "Inspect an asset, its subgroups, items, links and usage. Set `include_ineligible` to inspect rejected or do_not_use items and `include_superseded` for the versions that a newer one replaced. Use scenes_resolve_project_assets for approved generation references.",
         "operationId": "read_asset_api_v1_assets__asset_id__get",
         "parameters": [
           {
@@ -27727,12 +27730,12 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Inspect an asset, its subgroups, items, links and usage. Set `include_ineligible` to inspect rejected or do_not_use items and `include_superseded` for the versions that a newer one replaced. Use studio_resolve_project_assets for approved generation references.",
+          "description": "Inspect an asset, its subgroups, items, links and usage. Set `include_ineligible` to inspect rejected or do_not_use items and `include_superseded` for the versions that a newer one replaced. Use scenes_resolve_project_assets for approved generation references.",
           "name": "read_asset"
         }
       },
       "patch": {
-        "description": "Update an asset's metadata, guidance, cover, or tags. When another asset replaces this one, set `superseded_by_asset_id`: Studio then leaves this asset and its items out of searches, lists and references. Null makes it current again.",
+        "description": "Update an asset's metadata, guidance, cover, or tags. When another asset replaces this one, set `superseded_by_asset_id`: Scenes then leaves this asset and its items out of searches, lists and references. Null makes it current again.",
         "operationId": "update_asset_api_v1_assets__asset_id__patch",
         "parameters": [
           {
@@ -27785,7 +27788,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Update an asset's metadata, guidance, cover, or tags. When another asset replaces this one, set `superseded_by_asset_id`: Studio then leaves this asset and its items out of searches, lists and references. Null makes it current again.",
+          "description": "Update an asset's metadata, guidance, cover, or tags. When another asset replaces this one, set `superseded_by_asset_id`: Scenes then leaves this asset and its items out of searches, lists and references. Null makes it current again.",
           "name": "update_asset"
         }
       }
@@ -28389,7 +28392,7 @@
     },
     "/api/v1/compute/jobs": {
       "post": {
-        "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
+        "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Scenes then deletes unused media.",
         "operationId": "queue_compute_job_api_v1_compute_jobs_post",
         "requestBody": {
           "content": {
@@ -28431,7 +28434,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Studio then deletes unused media.",
+          "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Scenes then deletes unused media.",
           "name": "queue_compute_job",
           "open_world": true
         }
@@ -28729,7 +28732,7 @@
         }
       },
       "post": {
-        "description": "Record one cost in the ledger: basis (computed, billed, credits, included), amount_usd and/or credits with credit_unit, provider, model, compute seconds, and links to a project, shot, revision, task, run, or asset item. Studio fills the project of a shot, revision, or task, and adds the amount to the revision cost or the asset item cost. Send an idempotency_key so a retry does not add a second entry.",
+        "description": "Record one cost in the ledger: basis (computed, billed, credits, included), amount_usd and/or credits with credit_unit, provider, model, compute seconds, and links to a project, shot, revision, task, run, or asset item. Scenes fills the project of a shot, revision, or task, and adds the amount to the revision cost or the asset item cost. Send an idempotency_key so a retry does not add a second entry.",
         "operationId": "record_cost_api_v1_costs_post",
         "requestBody": {
           "content": {
@@ -28771,7 +28774,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Record one cost in the ledger: basis (computed, billed, credits, included), amount_usd and/or credits with credit_unit, provider, model, compute seconds, and links to a project, shot, revision, task, run, or asset item. Studio fills the project of a shot, revision, or task, and adds the amount to the revision cost or the asset item cost. Send an idempotency_key so a retry does not add a second entry.",
+          "description": "Record one cost in the ledger: basis (computed, billed, credits, included), amount_usd and/or credits with credit_unit, provider, model, compute seconds, and links to a project, shot, revision, task, run, or asset item. Scenes fills the project of a shot, revision, or task, and adds the amount to the revision cost or the asset item cost. Send an idempotency_key so a retry does not add a second entry.",
           "name": "record_cost"
         }
       }
@@ -29948,7 +29951,7 @@
         }
       },
       "post": {
-        "description": "Add a shot generation task (payload schema studio.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Studio refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Tasks without a rental: model chromium renders a web animation (backend browser, files bundle.zip), blender-cycles with render.mode private renders a scene, and backend image makes a picture for a shot or an asset. They run on the paired private workers and need no approval. Send an idempotency_key so a retry does not add a second task.",
+        "description": "Add a shot generation task (payload schema scenes.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Scenes refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Tasks without a rental: model chromium renders a web animation (backend browser, files bundle.zip), blender-cycles with render.mode private renders a scene, and backend image makes a picture for a shot or an asset. They run on the paired private workers and need no approval. Send an idempotency_key so a retry does not add a second task.",
         "operationId": "enqueue_gpu_task_api_v1_gpu_queue_post",
         "requestBody": {
           "content": {
@@ -29988,14 +29991,14 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Add a shot generation task (payload schema studio.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Studio refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Tasks without a rental: model chromium renders a web animation (backend browser, files bundle.zip), blender-cycles with render.mode private renders a scene, and backend image makes a picture for a shot or an asset. They run on the paired private workers and need no approval. Send an idempotency_key so a retry does not add a second task.",
+          "description": "Add a shot generation task (payload schema scenes.generation-task/v1). Send initial_state=paused to keep the task paused until resumed. Send draft=true for a cheap draft: an approval of its take queues the full version. Scenes refuses a second draft of a package that has one open or approved. An h3 task needs a passing review or an override for its package_sha256. All asset and revision references must be approved (409 otherwise; ask the owner to approve them first). Tasks without a rental: model chromium renders a web animation (backend browser, files bundle.zip), blender-cycles with render.mode private renders a scene, and backend image makes a picture for a shot or an asset. They run on the paired private workers and need no approval. Send an idempotency_key so a retry does not add a second task.",
           "name": "enqueue_gpu_task"
         }
       }
     },
     "/api/v1/gpu/queue/draft": {
       "post": {
-        "description": "Turn draft mode on or off for queued or paused shots. A draft is a cheap version of the same package. When the owner approves its take, Studio queues the full version. Read draft_mode for what a draft is and draft_blocker for why a shot cannot be one. The reviewed package stays unchanged.",
+        "description": "Turn draft mode on or off for queued or paused shots. A draft is a cheap version of the same package. When the owner approves its take, Scenes queues the full version. Read draft_mode for what a draft is and draft_blocker for why a shot cannot be one. The reviewed package stays unchanged.",
         "operationId": "set_gpu_draft_api_v1_gpu_queue_draft_post",
         "requestBody": {
           "content": {
@@ -30035,7 +30038,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Turn draft mode on or off for queued or paused shots. A draft is a cheap version of the same package. When the owner approves its take, Studio queues the full version. Read draft_mode for what a draft is and draft_blocker for why a shot cannot be one. The reviewed package stays unchanged.",
+          "description": "Turn draft mode on or off for queued or paused shots. A draft is a cheap version of the same package. When the owner approves its take, Scenes queues the full version. Read draft_mode for what a draft is and draft_blocker for why a shot cannot be one. The reviewed package stays unchanged.",
           "name": "set_gpu_draft"
         }
       }
@@ -30250,7 +30253,7 @@
     },
     "/api/v1/gpu/queue/{task_id}/requeue": {
       "post": {
-        "description": "Put a cancelled or failed generation task back at the bottom of Waiting with the same package. Studio keeps the original task in history. A failed task returns only on this request. An unconfirmed task can have a paid job, so ask the owner before you set pay_again. Repeated requests return the same replacement.",
+        "description": "Put a cancelled or failed generation task back at the bottom of Waiting with the same package. Scenes keeps the original task in history. A failed task returns only on this request. An unconfirmed task can have a paid job, so ask the owner before you set pay_again. Repeated requests return the same replacement.",
         "operationId": "requeue_gpu_task_api_v1_gpu_queue__task_id__requeue_post",
         "parameters": [
           {
@@ -30313,7 +30316,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Put a cancelled or failed generation task back at the bottom of Waiting with the same package. Studio keeps the original task in history. A failed task returns only on this request. An unconfirmed task can have a paid job, so ask the owner before you set pay_again. Repeated requests return the same replacement.",
+          "description": "Put a cancelled or failed generation task back at the bottom of Waiting with the same package. Scenes keeps the original task in history. A failed task returns only on this request. An unconfirmed task can have a paid job, so ask the owner before you set pay_again. Repeated requests return the same replacement.",
           "name": "requeue_gpu_task"
         }
       }
@@ -30622,7 +30625,7 @@
     },
     "/api/v1/integrations/popster/sync": {
       "post": {
-        "description": "Sync published and scheduled post statuses from Popster into Studio.",
+        "description": "Sync published and scheduled post statuses from Popster into Scenes.",
         "operationId": "sync_popster_status_api_v1_integrations_popster_sync_post",
         "responses": {
           "200": {
@@ -30644,7 +30647,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Sync published and scheduled post statuses from Popster into Studio.",
+          "description": "Sync published and scheduled post statuses from Popster into Scenes.",
           "name": "sync_popster_status",
           "open_world": true
         }
@@ -30951,7 +30954,7 @@
     },
     "/api/v1/media": {
       "get": {
-        "description": "Find live media of this workspace by SHA-256 (64 lowercase hex characters). Use it before an upload to reuse a file that Studio has. Files of superseded asset items come only with `include_superseded`.",
+        "description": "Find live media of this workspace by SHA-256 (64 lowercase hex characters). Use it before an upload to reuse a file that Scenes has. Files of superseded asset items come only with `include_superseded`.",
         "operationId": "find_media_api_v1_media_get",
         "parameters": [
           {
@@ -31003,7 +31006,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Find live media of this workspace by SHA-256 (64 lowercase hex characters). Use it before an upload to reuse a file that Studio has. Files of superseded asset items come only with `include_superseded`.",
+          "description": "Find live media of this workspace by SHA-256 (64 lowercase hex characters). Use it before an upload to reuse a file that Scenes has. Files of superseded asset items come only with `include_superseded`.",
           "name": "find_media"
         }
       }
@@ -31190,7 +31193,7 @@
     },
     "/api/v1/media/{media_id}/frames": {
       "get": {
-        "description": "Read the filmstrip of a video: frames at 10, 30, 50, 70, and 90 percent of its duration, each with its time and image URL, and `last_frame_url`, the full-size PNG of the last frame (for a next start frame). Studio makes the frames after the upload; a read makes missing frames.",
+        "description": "Read the filmstrip of a video: frames at 10, 30, 50, 70, and 90 percent of its duration, each with its time and image URL, and `last_frame_url`, the full-size PNG of the last frame (for a next start frame). Scenes makes the frames after the upload; a read makes missing frames.",
         "operationId": "read_media_frames_api_v1_media__media_id__frames_get",
         "parameters": [
           {
@@ -31231,7 +31234,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Read the filmstrip of a video: frames at 10, 30, 50, 70, and 90 percent of its duration, each with its time and image URL, and `last_frame_url`, the full-size PNG of the last frame (for a next start frame). Studio makes the frames after the upload; a read makes missing frames.",
+          "description": "Read the filmstrip of a video: frames at 10, 30, 50, 70, and 90 percent of its duration, each with its time and image URL, and `last_frame_url`, the full-size PNG of the last frame (for a next start frame). Scenes makes the frames after the upload; a read makes missing frames.",
           "name": "read_media_frames"
         }
       }
@@ -31606,7 +31609,7 @@
         }
       },
       "get": {
-        "description": "Read a project. Without `include`, the answer is a compact summary: the project fields, its versions, the current timing without cues, and `overview` (stages with their current revisions, what waits for review, each shot with the state of its take and start frame, open feedback, and linked assets). `include` names full sections instead: `overview`, `shots` (all shot fields), `revisions` (list items, newest first), `timing` (cues, words, beats), `feedback` (open and resolved, with replies), `asset_links` (bindings and their assets), `asset_items` (also the items of each binding), `audio_clips`. Name only what you need. `revision_limit` and `feedback_limit` bound two sections; a `*_next_cursor` that is not null continues in `studio_list_revisions` or `studio_list_feedback` (status `all`). Recipes, texts, notes, and agent remarks are in `studio_read_revision` and `studio_list_revisions`. `include_superseded` adds the replaced assets and items that a finished project still binds.",
+        "description": "Read a project. Without `include`, the answer is a compact summary: the project fields, its versions, the current timing without cues, and `overview` (stages with their current revisions, what waits for review, each shot with the state of its take and start frame, open feedback, and linked assets). `include` names full sections instead: `overview`, `shots` (all shot fields), `revisions` (list items, newest first), `timing` (cues, words, beats), `feedback` (open and resolved, with replies), `asset_links` (bindings and their assets), `asset_items` (also the items of each binding), `audio_clips`. Name only what you need. `revision_limit` and `feedback_limit` bound two sections; a `*_next_cursor` that is not null continues in `scenes_list_revisions` or `scenes_list_feedback` (status `all`). Recipes, texts, notes, and agent remarks are in `scenes_read_revision` and `scenes_list_revisions`. `include_superseded` adds the replaced assets and items that a finished project still binds.",
         "operationId": "read_project_api_v1_projects__project_id__get",
         "parameters": [
           {
@@ -31710,7 +31713,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Read a project. Without `include`, the answer is a compact summary: the project fields, its versions, the current timing without cues, and `overview` (stages with their current revisions, what waits for review, each shot with the state of its take and start frame, open feedback, and linked assets). `include` names full sections instead: `overview`, `shots` (all shot fields), `revisions` (list items, newest first), `timing` (cues, words, beats), `feedback` (open and resolved, with replies), `asset_links` (bindings and their assets), `asset_items` (also the items of each binding), `audio_clips`. Name only what you need. `revision_limit` and `feedback_limit` bound two sections; a `*_next_cursor` that is not null continues in `studio_list_revisions` or `studio_list_feedback` (status `all`). Recipes, texts, notes, and agent remarks are in `studio_read_revision` and `studio_list_revisions`. `include_superseded` adds the replaced assets and items that a finished project still binds.",
+          "description": "Read a project. Without `include`, the answer is a compact summary: the project fields, its versions, the current timing without cues, and `overview` (stages with their current revisions, what waits for review, each shot with the state of its take and start frame, open feedback, and linked assets). `include` names full sections instead: `overview`, `shots` (all shot fields), `revisions` (list items, newest first), `timing` (cues, words, beats), `feedback` (open and resolved, with replies), `asset_links` (bindings and their assets), `asset_items` (also the items of each binding), `audio_clips`. Name only what you need. `revision_limit` and `feedback_limit` bound two sections; a `*_next_cursor` that is not null continues in `scenes_list_revisions` or `scenes_list_feedback` (status `all`). Recipes, texts, notes, and agent remarks are in `scenes_read_revision` and `scenes_list_revisions`. `include_superseded` adds the replaced assets and items that a finished project still binds.",
           "name": "read_project"
         }
       },
@@ -32008,7 +32011,7 @@
     },
     "/api/v1/projects/{project_id}/cut": {
       "get": {
-        "description": "Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in studio_list_revisions), `audio_clips`. Recipes are in studio_read_revision and studio_list_revisions.",
+        "description": "Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in scenes_list_revisions), `audio_clips`. Recipes are in scenes_read_revision and scenes_list_revisions.",
         "operationId": "read_cut_api_v1_projects__project_id__cut_get",
         "parameters": [
           {
@@ -32085,14 +32088,14 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in studio_list_revisions), `audio_clips`. Recipes are in studio_read_revision and studio_list_revisions.",
+          "description": "Read the cut of a project: fps, the project look, the audio master with its duration, the proxy edit render, the current timing without cues, and each shot in time order with its cut fields (effects), reel camera keyframes, the take that the Timeline shows (`take`), and the source of a render (`edit`). `include` adds sections: `timing` (cues, words, beats), `revisions` (list items of the shot, edit, and music revisions that are not rejected, newest first, at most `revision_limit`; `revisions_next_cursor` continues in scenes_list_revisions), `audio_clips`. Recipes are in scenes_read_revision and scenes_list_revisions.",
           "name": "read_cut"
         }
       }
     },
     "/api/v1/projects/{project_id}/music-master": {
       "post": {
-        "description": "Get the master comparison (profile light-balanced-v2) of the selected approved song take of a music video, or queue it. Studio queues it on each take approval; use this route for a take approved before that or after a failed job.",
+        "description": "Get the master comparison (profile light-balanced-v2) of the selected approved song take of a music video, or queue it. Scenes queues it on each take approval; use this route for a take approved before that or after a failed job.",
         "operationId": "request_music_master_api_v1_projects__project_id__music_master_post",
         "parameters": [
           {
@@ -32133,14 +32136,14 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Get the master comparison (profile light-balanced-v2) of the selected approved song take of a music video, or queue it. Studio queues it on each take approval; use this route for a take approved before that or after a failed job.",
+          "description": "Get the master comparison (profile light-balanced-v2) of the selected approved song take of a music video, or queue it. Scenes queues it on each take approval; use this route for a take approved before that or after a failed job.",
           "name": "request_music_master"
         }
       }
     },
     "/api/v1/projects/{project_id}/publish-popster": {
       "post": {
-        "description": "With explicit owner authorization, queue an approved revision in Popster. An existing package must be approved. Studio applies workspace channels and artist collaborators. The main video can make the project public. Timing uses `scheduled_at`, then `publish_now`, then the plan slot or planned release day. Repeats return the open job or existing publication. Track jobs with studio_read_job.",
+        "description": "With explicit owner authorization, queue an approved revision in Popster. An existing package must be approved. Scenes applies workspace channels and artist collaborators. The main video can make the project public. Timing uses `scheduled_at`, then `publish_now`, then the plan slot or planned release day. Repeats return the open job or existing publication. Track jobs with scenes_read_job.",
         "operationId": "publish_project_to_popster_api_v1_projects__project_id__publish_popster_post",
         "parameters": [
           {
@@ -32191,7 +32194,7 @@
         ],
         "x-access": "publish",
         "x-mcp": {
-          "description": "With explicit owner authorization, queue an approved revision in Popster. An existing package must be approved. Studio applies workspace channels and artist collaborators. The main video can make the project public. Timing uses `scheduled_at`, then `publish_now`, then the plan slot or planned release day. Repeats return the open job or existing publication. Track jobs with studio_read_job.",
+          "description": "With explicit owner authorization, queue an approved revision in Popster. An existing package must be approved. Scenes applies workspace channels and artist collaborators. The main video can make the project public. Timing uses `scheduled_at`, then `publish_now`, then the plan slot or planned release day. Repeats return the open job or existing publication. Track jobs with scenes_read_job.",
           "name": "publish_project_to_popster",
           "open_world": true
         }
@@ -32199,7 +32202,7 @@
     },
     "/api/v1/projects/{project_id}/references": {
       "get": {
-        "description": "Trace project and shot bindings, including inherited, missing and unusable pins. `made_with` lists live revisions that used each reference, including unbound items. Replaced items come only with `include_superseded`. For generation use studio_resolve_project_assets.",
+        "description": "Trace project and shot bindings, including inherited, missing and unusable pins. `made_with` lists live revisions that used each reference, including unbound items. Replaced items come only with `include_superseded`. For generation use scenes_resolve_project_assets.",
         "operationId": "read_project_references_api_v1_projects__project_id__references_get",
         "parameters": [
           {
@@ -32250,7 +32253,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Trace project and shot bindings, including inherited, missing and unusable pins. `made_with` lists live revisions that used each reference, including unbound items. Replaced items come only with `include_superseded`. For generation use studio_resolve_project_assets.",
+          "description": "Trace project and shot bindings, including inherited, missing and unusable pins. `made_with` lists live revisions that used each reference, including unbound items. Replaced items come only with `include_superseded`. For generation use scenes_resolve_project_assets.",
           "name": "read_project_references"
         }
       }
@@ -32363,7 +32366,7 @@
     },
     "/api/v1/projects/{project_id}/release/distribution": {
       "patch": {
-        "description": "Record the store release of a project (DistroKid): distributor, UPC (12 or 13 digits with a correct check digit), ISRC (CC-XXX-YY-NNNNN), store release date, submitted and live dates, verified store links, the album page URL (for example the DistroKid HyperFollow page), and notes. Studio sends nothing to a store. Store links of a public release show on the public site.",
+        "description": "Record the store release of a project (DistroKid): distributor, UPC (12 or 13 digits with a correct check digit), ISRC (CC-XXX-YY-NNNNN), store release date, submitted and live dates, verified store links, the album page URL (for example the DistroKid HyperFollow page), and notes. Scenes sends nothing to a store. Store links of a public release show on the public site.",
         "operationId": "update_distribution_api_v1_projects__project_id__release_distribution_patch",
         "parameters": [
           {
@@ -32414,7 +32417,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Record the store release of a project (DistroKid): distributor, UPC (12 or 13 digits with a correct check digit), ISRC (CC-XXX-YY-NNNNN), store release date, submitted and live dates, verified store links, the album page URL (for example the DistroKid HyperFollow page), and notes. Studio sends nothing to a store. Store links of a public release show on the public site.",
+          "description": "Record the store release of a project (DistroKid): distributor, UPC (12 or 13 digits with a correct check digit), ISRC (CC-XXX-YY-NNNNN), store release date, submitted and live dates, verified store links, the album page URL (for example the DistroKid HyperFollow page), and notes. Scenes sends nothing to a store. Store links of a public release show on the public site.",
           "name": "update_distribution"
         }
       }
@@ -32487,7 +32490,7 @@
         }
       },
       "put": {
-        "description": "Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. An agent with a build tool can send its result as `manifest`; Studio takes the fields that the request does not send from it. Each change puts the package back in review.",
+        "description": "Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. An agent with a build tool can send its result as `manifest`; Scenes takes the fields that the request does not send from it. Each change puts the package back in review.",
         "operationId": "submit_release_package_api_v1_projects__project_id__release_package_put",
         "parameters": [
           {
@@ -32538,7 +32541,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. An agent with a build tool can send its result as `manifest`; Studio takes the fields that the request does not send from it. Each change puts the package back in review.",
+          "description": "Submit the release package of a project for owner review: titles (main video, Pinterest, one per Reel), description, tags, post text, caption files, the tagged MP3, cover and thumbnail media, upload settings, sources, per-network overrides, and the source credits that the public release page lists. An agent with a build tool can send its result as `manifest`; Scenes takes the fields that the request does not send from it. Each change puts the package back in review.",
           "name": "submit_release_package"
         }
       }
@@ -32659,7 +32662,7 @@
         }
       },
       "post": {
-        "description": "Set the release date and plan Studio slots for the main video and Reels. By default this leaves Popster untouched. Only with explicit owner authorization and `publish`, set `schedule: true` to send ready posts and move unsent Popster posts. Check `schedule` for per-slot outcomes.",
+        "description": "Set the release date and plan Scenes slots for the main video and Reels. By default this leaves Popster untouched. Only with explicit owner authorization and `publish`, set `schedule: true` to send ready posts and move unsent Popster posts. Check `schedule` for per-slot outcomes.",
         "operationId": "plan_release_api_v1_projects__project_id__release_plan_post",
         "parameters": [
           {
@@ -32710,7 +32713,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Set the release date and plan Studio slots for the main video and Reels. By default this leaves Popster untouched. Only with explicit owner authorization and `publish`, set `schedule: true` to send ready posts and move unsent Popster posts. Check `schedule` for per-slot outcomes.",
+          "description": "Set the release date and plan Scenes slots for the main video and Reels. By default this leaves Popster untouched. Only with explicit owner authorization and `publish`, set `schedule: true` to send ready posts and move unsent Popster posts. Check `schedule` for per-slot outcomes.",
           "name": "plan_release",
           "open_world": true
         }
@@ -33741,7 +33744,7 @@
     },
     "/api/v1/release-slots/{slot_id}": {
       "delete": {
-        "description": "Remove one publication from a release plan. A slot that Popster has and did not send (state sent, `withdraw` in allowed_transitions) also leaves Popster: Studio deletes the Popster publication, so the revision can go to Popster again later. This needs the `publish` capability (else 403). A queued slot, or one with a post that Popster sent, stays (409).",
+        "description": "Remove one publication from a release plan. A slot that Popster has and did not send (state sent, `withdraw` in allowed_transitions) also leaves Popster: Scenes deletes the Popster publication, so the revision can go to Popster again later. This needs the `publish` capability (else 403). A queued slot, or one with a post that Popster sent, stays (409).",
         "operationId": "delete_release_slot_api_v1_release_slots__slot_id__delete",
         "parameters": [
           {
@@ -33785,7 +33788,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Remove one publication from a release plan. A slot that Popster has and did not send (state sent, `withdraw` in allowed_transitions) also leaves Popster: Studio deletes the Popster publication, so the revision can go to Popster again later. This needs the `publish` capability (else 403). A queued slot, or one with a post that Popster sent, stays (409).",
+          "description": "Remove one publication from a release plan. A slot that Popster has and did not send (state sent, `withdraw` in allowed_transitions) also leaves Popster: Scenes deletes the Popster publication, so the revision can go to Popster again later. This needs the `publish` capability (else 403). A queued slot, or one with a post that Popster sent, stays (409).",
           "destructive": true,
           "name": "delete_release_slot",
           "open_world": true
@@ -33861,7 +33864,7 @@
     },
     "/api/v1/reports": {
       "get": {
-        "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q for help and known issues. For security use view=mine without search. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.",
+        "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q for help and known issues. For security use view=mine without search. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use scenes_list_feedback.",
         "operationId": "list_reports_api_v1_reports_get",
         "parameters": [
           {
@@ -33966,12 +33969,12 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q for help and known issues. For security use view=mine without search. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use studio_list_feedback.",
+          "description": "List your product reports or read one with report_id. Use view=search with short, non-sensitive keywords in q for help and known issues. For security use view=mine without search. Check agent_policy before submitting. Use view=issues or features to browse. For project comments use scenes_list_feedback.",
           "name": "list_reports"
         }
       },
       "post": {
-        "description": "Send a private product report or reply. For security, use kind=security and skip search, matching, AI and GitHub. Check agent_policy with studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use report_id with body to reply, or issue_id to follow a non-security issue.",
+        "description": "Send a private product report or reply. For security, use kind=security and skip search, matching, AI and GitHub. Check agent_policy with scenes_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use report_id with body to reply, or issue_id to follow a non-security issue.",
         "operationId": "submit_report_api_v1_reports_post",
         "requestBody": {
           "content": {
@@ -34011,7 +34014,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Send a private product report or reply. For security, use kind=security and skip search, matching, AI and GitHub. Check agent_policy with studio_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use report_id with body to reply, or issue_id to follow a non-security issue.",
+          "description": "Send a private product report or reply. For security, use kind=security and skip search, matching, AI and GitHub. Check agent_policy with scenes_list_reports first. Respect never. For ask, show the exact text and set confirmed only after explicit approval. Omit secrets and project content. Use report_id with body to reply, or issue_id to follow a non-security issue.",
           "name": "submit_report",
           "open_world": true
         }
@@ -34564,7 +34567,7 @@
     },
     "/api/v1/revisions/{revision_id}/withdraw": {
       "post": {
-        "description": "Delete an undecided draft or review revision with a reason. Studio protects music, revisions with feedback and recipe inputs. Browser uploads require `decide` and owner authorization.",
+        "description": "Delete an undecided draft or review revision with a reason. Scenes protects music, revisions with feedback and recipe inputs. Browser uploads require `decide` and owner authorization.",
         "operationId": "withdraw_revision_api_v1_revisions__revision_id__withdraw_post",
         "parameters": [
           {
@@ -34625,7 +34628,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Delete an undecided draft or review revision with a reason. Studio protects music, revisions with feedback and recipe inputs. Browser uploads require `decide` and owner authorization.",
+          "description": "Delete an undecided draft or review revision with a reason. Scenes protects music, revisions with feedback and recipe inputs. Browser uploads require `decide` and owner authorization.",
           "destructive": true,
           "name": "withdraw_revision"
         }
@@ -34869,7 +34872,7 @@
     },
     "/api/v1/sites": {
       "get": {
-        "description": "List the public websites of the workspace and of its artists: address, status, versions, domains, theme and contact form. Read `studio_read_website_guide` before you build one.",
+        "description": "List the public websites of the workspace and of its artists: address, status, versions, domains, theme and contact form. Read `scenes_read_website_guide` before you build one.",
         "operationId": "list_sites_api_v1_sites_get",
         "responses": {
           "200": {
@@ -34889,7 +34892,7 @@
         ],
         "x-access": "administer",
         "x-mcp": {
-          "description": "List the public websites of the workspace and of its artists: address, status, versions, domains, theme and contact form. Read `studio_read_website_guide` before you build one.",
+          "description": "List the public websites of the workspace and of its artists: address, status, versions, domains, theme and contact form. Read `scenes_read_website_guide` before you build one.",
           "name": "list_websites"
         }
       },
@@ -35137,7 +35140,7 @@
     },
     "/api/v1/sites/{site_id}/contact": {
       "post": {
-        "description": "Send the messages of the contact form to another address. That address gets a six-digit code; confirm it with `studio_confirm_website_contact`. Your own verified address needs no code.",
+        "description": "Send the messages of the contact form to another address. That address gets a six-digit code; confirm it with `scenes_confirm_website_contact`. Your own verified address needs no code.",
         "operationId": "set_contact_api_v1_sites__site_id__contact_post",
         "parameters": [
           {
@@ -35188,7 +35191,7 @@
         ],
         "x-access": "administer",
         "x-mcp": {
-          "description": "Send the messages of the contact form to another address. That address gets a six-digit code; confirm it with `studio_confirm_website_contact`. Your own verified address needs no code.",
+          "description": "Send the messages of the contact form to another address. That address gets a six-digit code; confirm it with `scenes_confirm_website_contact`. Your own verified address needs no code.",
           "name": "set_website_contact",
           "open_world": true
         }
@@ -36378,7 +36381,7 @@
     },
     "/api/v1/state-machines": {
       "get": {
-        "description": "List the states, phases, events, capabilities, and side effects of Studio entities.",
+        "description": "List the states, phases, events, capabilities, and side effects of Scenes entities.",
         "operationId": "list_state_machines_api_v1_state_machines_get",
         "responses": {
           "200": {
@@ -36398,7 +36401,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "List the states, phases, events, capabilities, and side effects of Studio entities.",
+          "description": "List the states, phases, events, capabilities, and side effects of Scenes entities.",
           "name": "list_state_machines"
         }
       }
@@ -36691,7 +36694,7 @@
     },
     "/api/v1/workspace/artists/{asset_id}/accounts": {
       "put": {
-        "description": "Set the account handles of an artist asset of the workspace, by network (for example `{\"youtube\": \"ClaireVoyer\"}`). Studio stores a handle without `@`, in its case (it compares handles in lower case); `null` removes it; a network that the request does not name stays. When Studio publishes a project, each channel that takes collaborators gets the handles of the project artists on its network.",
+        "description": "Set the account handles of an artist asset of the workspace, by network (for example `{\"youtube\": \"ClaireVoyer\"}`). Scenes stores a handle without `@`, in its case (it compares handles in lower case); `null` removes it; a network that the request does not name stays. When Scenes publishes a project, each channel that takes collaborators gets the handles of the project artists on its network.",
         "operationId": "set_artist_accounts_api_v1_workspace_artists__asset_id__accounts_put",
         "parameters": [
           {
@@ -36742,7 +36745,7 @@
         ],
         "x-access": "administer",
         "x-mcp": {
-          "description": "Set the account handles of an artist asset of the workspace, by network (for example `{\"youtube\": \"ClaireVoyer\"}`). Studio stores a handle without `@`, in its case (it compares handles in lower case); `null` removes it; a network that the request does not name stays. When Studio publishes a project, each channel that takes collaborators gets the handles of the project artists on its network.",
+          "description": "Set the account handles of an artist asset of the workspace, by network (for example `{\"youtube\": \"ClaireVoyer\"}`). Scenes stores a handle without `@`, in its case (it compares handles in lower case); `null` removes it; a network that the request does not name stays. When Scenes publishes a project, each channel that takes collaborators gets the handles of the project artists on its network.",
           "name": "set_artist_accounts"
         }
       }

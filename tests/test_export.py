@@ -1,4 +1,4 @@
-"""Exercise `studio export` with synthetic data and mocked HTTP."""
+"""Exercise `scenes export` with synthetic data and mocked HTTP."""
 
 import hashlib
 import io
@@ -9,7 +9,7 @@ from collections import Counter
 import httpx
 import pytest
 
-from studio_sdk import StudioClient, cli
+from scenes_sdk import ScenesClient, cli
 
 NOW = "2030-01-01T00:00:00Z"
 PICTURE = b"synthetic picture"
@@ -194,10 +194,10 @@ class Server:
 def server(monkeypatch):
     found = Server()
     monkeypatch.setattr(
-        StudioClient,
+        ScenesClient,
         "from_env",
-        lambda: StudioClient(
-            "https://studio.example.org",
+        lambda: ScenesClient(
+            "https://scenes.example.org",
             "example",
             transport=httpx.MockTransport(found),
             sleep=lambda _seconds: None,
@@ -343,7 +343,7 @@ def test_export_needs_an_unrestricted_admin(export, server, tmp_path):
     server.fail(SNAPSHOT, 403, "The token needs `administer`.")
     code, summary, message = export()
     assert (code, summary) == (1, None)
-    assert "studio login" in message
+    assert "scenes login" in message
     assert "admin API token" in message
     assert not (tmp_path / "out").exists()
 
@@ -361,4 +361,4 @@ def test_the_default_folder_names_the_workspace_and_the_day(
     monkeypatch.chdir(tmp_path)
     assert cli.run(["export", "--no-media", "--quiet"]) == 0
     capsys.readouterr()
-    assert (tmp_path / "studio-export-night-shift-2030-01-01/manifest.json").is_file()
+    assert (tmp_path / "scenes-export-night-shift-2030-01-01/manifest.json").is_file()

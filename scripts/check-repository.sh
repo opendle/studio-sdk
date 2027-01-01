@@ -20,9 +20,10 @@ check_wheel() {
   uv build --wheel --out-dir "$tmp"
   uv venv --python .venv/bin/python "$tmp/clean"
   uv pip install --python "$tmp/clean" "$tmp"/*.whl
+  "$tmp/clean/bin/scenes" --version
   "$tmp/clean/bin/studio" --version
-  "$tmp/clean/bin/studio" setup "$tmp/example"
-  test -s "$tmp/example/.claude/skills/studio/SKILL.md"
+  "$tmp/clean/bin/scenes" setup "$tmp/example"
+  test -s "$tmp/example/.claude/skills/scenes/SKILL.md"
 }
 
 pids=()

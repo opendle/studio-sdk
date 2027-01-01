@@ -6,8 +6,8 @@ import json
 import httpx
 import pytest
 
-from studio_sdk import StudioClient
-from studio_sdk.cli import run
+from scenes_sdk import ScenesClient
+from scenes_sdk.cli import run
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def service(monkeypatch):
     }
 
     def handle(request):
-        assert request.url.host == "studio.example.org"
+        assert request.url.host == "scenes.example.org"
         assert request.headers["authorization"] == "Bearer fictional"
         if request.url.path == "/api/v1/me":
             return httpx.Response(
@@ -63,10 +63,10 @@ def service(monkeypatch):
         )
 
     monkeypatch.setattr(
-        StudioClient,
+        ScenesClient,
         "from_env",
-        lambda: StudioClient(
-            "https://studio.example.org",
+        lambda: ScenesClient(
+            "https://scenes.example.org",
             "fictional",
             transport=httpx.MockTransport(handle),
         ),

@@ -7,7 +7,7 @@ import zipfile
 import httpx
 import pytest
 
-from studio_sdk import StudioClient, cli, websites
+from scenes_sdk import ScenesClient, cli, websites
 
 NOW = "2030-01-01T00:00:00Z"
 
@@ -71,10 +71,10 @@ def server(monkeypatch):
         return httpx.Response(200, json={"site": SITE})
 
     monkeypatch.setattr(
-        StudioClient,
+        ScenesClient,
         "from_env",
-        lambda: StudioClient(
-            "https://studio.example.org",
+        lambda: ScenesClient(
+            "https://scenes.example.org",
             "example",
             transport=httpx.MockTransport(answer),
         ),
