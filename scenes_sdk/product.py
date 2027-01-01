@@ -57,5 +57,5 @@ PRODUCT = Product(
     },
     client_check="The MCP server `scenes` is connected and `scenes_read_me` names "
     "the same workspace.",
-    private_environments=("GPUGEN_", "GPUSERVER_", "STUDIO_"),
+    private_environments=("GPUGEN_", "GPUSERVER_", "SCENES_WORKER_", "STUDIO_"),
 )
