@@ -260,6 +260,35 @@ def test_unified_range_resumed_single_pass_download(tmp_path, monkeypatch):
     assert part_reads == 0
 
 
+def test_media_downloads_resume_after_a_minute_without_bytes(tmp_path):
+    read_limits = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/v1/media/m1":
+            return httpx.Response(
+                200,
+                json={
+                    "id": "m1",
+                    "filename": "clip.mp4",
+                    "media_role": "video",
+                    "size_bytes": 3,
+                    "content_type": "video/mp4",
+                    "created_at": "2030-01-01T00:00:00Z",
+                    "url": "/media/m1",
+                    "sha256": hashlib.sha256(b"one").hexdigest(),
+                },
+            )
+        read_limits.append(request.extensions["timeout"]["read"])
+        return httpx.Response(200, content=b"one")
+
+    with ScenesClient(
+        "https://scenes.example.org", "example", transport=httpx.MockTransport(handle)
+    ) as client:
+        client.download_media("m1", tmp_path)
+        client.download_last_frame("m1", tmp_path)
+    assert read_limits == [60.0, 60.0]
+
+
 @pytest.mark.parametrize("status", [200, 206])
 def test_subclass_resumes_a_prefetched_download(tmp_path, status):
     part = tmp_path / "clip.part"
