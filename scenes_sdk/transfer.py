@@ -136,7 +136,8 @@ class UploadClient(Transport):
                         detail = (
                             error_detail(reply) if reply is not None else "no answer"
                         )
-                        raise self._error("PUT", upload_path, 0, detail)
+                        error = self._error("PUT", upload_path, 0, detail)
+                        raise error
                     failures += 1
                     self._sleep(self._backoff(failures))
                     reply = self._put_part(upload_path, b"", 0, f"*/{size}")
@@ -144,7 +145,7 @@ class UploadClient(Transport):
                         continue
                 else:
                     failures = 0
-                data = json_object(reply.json())
+                data = json_object(reply.json(), product_name=self.product_name)
                 if "received" not in data:
                     return data
                 offset = int(data["received"])

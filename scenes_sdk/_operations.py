@@ -41,6 +41,7 @@ from scenes_sdk.models import (
     FeedbackListResponse,
     FeedbackReplyResponse,
     FeedbackResponse,
+    GpuApprovalDetailResponse,
     GpuApprovalListResponse,
     GpuApprovalResponse,
     GpuRunDetailResponse,
@@ -866,13 +867,15 @@ class Operations(BaseClient):
             body=_body(GrantApprovalRequest, body),
         )
 
-    def read_gpu_approval(self, approval_id: str) -> GpuApprovalResponse:
-        """Return one GPU approval with its state, its servers and the last launch report.
+    def read_gpu_approval(self, approval_id: str) -> GpuApprovalDetailResponse:
+        """Return one GPU approval with its state, servers, last launch report, and the runs and tasks that went through it.
 
         `GET /api/v1/gpu/approvals/{approval_id}`
         """
         return self._call_model(
-            GpuApprovalResponse, "GET", f"/api/v1/gpu/approvals/{_segment(approval_id)}"
+            GpuApprovalDetailResponse,
+            "GET",
+            f"/api/v1/gpu/approvals/{_segment(approval_id)}",
         )
 
     def stop_gpu_approval(

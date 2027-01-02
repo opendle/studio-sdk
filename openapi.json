@@ -7076,6 +7076,34 @@
         "title": "GenerationTaskPayload",
         "type": "object"
       },
+      "GpuApprovalDetailResponse": {
+        "additionalProperties": true,
+        "description": "One approval with the runs and tasks that went through it.",
+        "properties": {
+          "approval": {
+            "$ref": "#/components/schemas/GpuApprovalOut"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/GpuRunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/GpuTaskOut"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "approval"
+        ],
+        "title": "GpuApprovalDetailResponse",
+        "type": "object"
+      },
       "GpuApprovalListResponse": {
         "additionalProperties": true,
         "description": "Approvals, newest first.",
@@ -7128,10 +7156,28 @@
             "title": "Capability Tags",
             "type": "array"
           },
+          "completed_task_count": {
+            "default": 0,
+            "description": "Tasks completed under this approval.",
+            "title": "Completed Task Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "credit_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unit for total_credits_used, such as compute units or credits.",
+            "title": "Credit Unit"
           },
           "dropped_cost_estimate_usd": {
             "anyOf": [
@@ -7144,6 +7190,12 @@
             ],
             "description": "The sum of the cost estimates of dropped candidates. An estimate, not an invoice.",
             "title": "Dropped Cost Estimate Usd"
+          },
+          "dropped_run_count": {
+            "default": 0,
+            "description": "Race candidate runs dropped under this approval.",
+            "title": "Dropped Run Count",
+            "type": "integer"
           },
           "effective_phase": {
             "enum": [
@@ -7161,6 +7213,18 @@
             "format": "date-time",
             "title": "Ends At",
             "type": "string"
+          },
+          "failed_run_count": {
+            "default": 0,
+            "description": "Runs under this approval that ended in failed state.",
+            "title": "Failed Run Count",
+            "type": "integer"
+          },
+          "failed_task_count": {
+            "default": 0,
+            "description": "Tasks that failed under this approval.",
+            "title": "Failed Task Count",
+            "type": "integer"
           },
           "granted_by_name": {
             "anyOf": [
@@ -7209,6 +7273,12 @@
             "title": "Live Servers",
             "type": "integer"
           },
+          "note": {
+            "default": "",
+            "description": "Optional note recorded when this approval was granted.",
+            "title": "Note",
+            "type": "string"
+          },
           "provider": {
             "enum": [
               "vast",
@@ -7222,6 +7292,12 @@
             "title": "Provider",
             "type": "string"
           },
+          "run_count": {
+            "default": 0,
+            "description": "Total runs started under this approval.",
+            "title": "Run Count",
+            "type": "integer"
+          },
           "state": {
             "enum": [
               "open",
@@ -7232,6 +7308,12 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "take_count": {
+            "default": 0,
+            "description": "Distinct takes produced by tasks of this approval.",
+            "title": "Take Count",
+            "type": "integer"
           },
           "target": {
             "discriminator": {
@@ -7270,6 +7352,48 @@
               }
             ],
             "title": "Target"
+          },
+          "task_count": {
+            "default": 0,
+            "description": "Tasks assigned to, claimed by, or run under this approval.",
+            "title": "Task Count",
+            "type": "integer"
+          },
+          "total_cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total USD cost across runs or hosted tasks of this approval.",
+            "title": "Total Cost Usd"
+          },
+          "total_credits_used": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total provider credits or compute units spent under this approval.",
+            "title": "Total Credits Used"
+          },
+          "total_run_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total run time in seconds across started runs of this approval.",
+            "title": "Total Run Seconds"
           }
         },
         "required": [
@@ -29921,7 +30045,7 @@
     },
     "/api/v1/gpu/approvals/{approval_id}": {
       "get": {
-        "description": "Return one GPU approval with its state, its servers and the last launch report.",
+        "description": "Return one GPU approval with its state, servers, last launch report, and the runs and tasks that went through it.",
         "operationId": "read_gpu_approval_api_v1_gpu_approvals__approval_id__get",
         "parameters": [
           {
@@ -29939,7 +30063,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GpuApprovalResponse"
+                  "$ref": "#/components/schemas/GpuApprovalDetailResponse"
                 }
               }
             },
@@ -29962,7 +30086,7 @@
         ],
         "x-access": "read",
         "x-mcp": {
-          "description": "Return one GPU approval with its state, its servers and the last launch report.",
+          "description": "Return one GPU approval with its state, servers, last launch report, and the runs and tasks that went through it.",
           "name": "read_gpu_approval"
         }
       }

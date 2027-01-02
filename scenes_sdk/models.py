@@ -1394,6 +1394,14 @@ class GenerationTaskPayload(_Model):
     veo: dict[str, Any] | None = None
 
 
+class GpuApprovalDetailResponse(_Model):
+    """One approval with the runs and tasks that went through it."""
+
+    approval: GpuApprovalOut
+    runs: list[GpuRunOut] | None = None
+    tasks: list[GpuTaskOut] | None = None
+
+
 class GpuApprovalListResponse(_Model):
     """Approvals, newest first."""
 
@@ -1407,22 +1415,30 @@ class GpuApprovalOut(_Model):
     allowed_transitions: list[str]
     candidate_servers: int
     capability_tags: list[str]
+    completed_task_count: int = 0
     created_at: datetime
+    credit_unit: str | None = None
     dropped_cost_estimate_usd: float | None
+    dropped_run_count: int = 0
     effective_phase: Literal[
         "open", "selected", "draining", "expired", "ended", "revoked"
     ]
     ends_at: datetime
+    failed_run_count: int = 0
+    failed_task_count: int = 0
     granted_by_name: str | None
     granted_token_name: str | None
     id: str
     kept_servers: int
     launch: GpuLaunchOut | None
     live_servers: int
+    note: str = ""
     provider: Literal[
         "vast", "hyperai", "colab", "cloudrun", "higgsfield", "veo", "simulated"
     ]
+    run_count: int = 0
     state: Literal["open", "selected", "draining", "ended", "revoked"]
+    take_count: int = 0
     target: (
         VastTarget
         | HyperaiTarget
@@ -1432,6 +1448,10 @@ class GpuApprovalOut(_Model):
         | VeoTarget
         | SimulatedTarget
     )
+    task_count: int = 0
+    total_cost_usd: float | None = None
+    total_credits_used: float | None = None
+    total_run_seconds: float | None = None
 
 
 class GpuApprovalResponse(_Model):
@@ -5234,6 +5254,7 @@ __all__ = [
     "FeedbackResponse",
     "FullVersionOut",
     "GenerationTaskPayload",
+    "GpuApprovalDetailResponse",
     "GpuApprovalListResponse",
     "GpuApprovalOut",
     "GpuApprovalResponse",
