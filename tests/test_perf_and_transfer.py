@@ -260,6 +260,26 @@ def test_unified_range_resumed_single_pass_download(tmp_path, monkeypatch):
     assert part_reads == 0
 
 
+@pytest.mark.parametrize("status", [200, 206])
+def test_subclass_resumes_a_prefetched_download(tmp_path, status):
+    part = tmp_path / "clip.part"
+    part.write_bytes(b"one")
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.headers["Range"] == "bytes=3-"
+        if status == 206:
+            return httpx.Response(
+                206, content=b"two", headers={"Content-Range": "bytes 3-5/6"}
+            )
+        return httpx.Response(200, content=b"onetwo")
+
+    with ScenesClient(
+        "https://scenes.example.org", "example", transport=httpx.MockTransport(handle)
+    ) as client:
+        client._stream_to("/api/v1/media/m1/content", part, 3)
+    assert part.read_bytes() == b"onetwo"
+
+
 def test_download_fallback_on_200_416_and_hash_mismatch(tmp_path):
     payload = b"hello-world-payload" * 100
     expected_sha = hashlib.sha256(payload).hexdigest()

@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, get_args
 
-from scenes_sdk._base import ScenesError, _object, _segment
+from scenes_sdk._base import ScenesError, _object, _segment, error_detail
 from scenes_sdk._constants import (
     AUDIO_SUFFIXES,
     COST_BASES,
@@ -358,6 +358,22 @@ class ScenesClient(Operations):
             dest,
         )
         return dest
+
+    def _stream_to(self, path: str, part: Path, have: int) -> None:
+        """Stream one attempt for subclasses that manage their own partial files."""
+        headers = {"Accept-Encoding": "identity"}
+        if have:
+            headers["Range"] = f"bytes={have}-"
+        with self._http.stream("GET", path, headers=headers) as response:
+            if not response.is_success:
+                response.read()
+                raise ScenesError(
+                    "GET", path, response.status_code, error_detail(response)
+                )
+            mode = "ab" if have and response.status_code == 206 else "wb"
+            with part.open(mode) as out:
+                for block in response.iter_bytes():
+                    out.write(block)
 
     def identity(self) -> Identity:
         """Return the role, workspace, and capabilities of the API token."""

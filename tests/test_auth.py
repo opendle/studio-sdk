@@ -15,7 +15,7 @@ def server(monkeypatch):
     """Answer the OAuth requests and count the issued tokens."""
     calls = []
 
-    def post(self, url, **request):
+    def post(url, **request):
         assert url.startswith(f"{ORIGIN}/oauth/")
         path = url.rsplit("/", 1)[1]
         calls.append((path, request.get("data") or request.get("json")))
@@ -29,7 +29,7 @@ def server(monkeypatch):
             }
         return httpx.Response(200, json=data)
 
-    monkeypatch.setattr(httpx.Client, "post", post)
+    monkeypatch.setattr(httpx, "post", post)
     return calls
 
 

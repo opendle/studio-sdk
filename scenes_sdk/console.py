@@ -8,8 +8,9 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
+from . import feedback, reports
 from .product import PRODUCT
 
 if TYPE_CHECKING:
@@ -25,8 +26,6 @@ def emit(data: object) -> None:
 
 def parser() -> tuple[argparse.ArgumentParser, Any]:
     """Return the parser with the shared commands, and its list of commands."""
-    from . import feedback, reports
-
     root = argparse.ArgumentParser(
         prog=PRODUCT.command,
         description=f"Work with {PRODUCT.name}. "
@@ -63,12 +62,6 @@ def parser() -> tuple[argparse.ArgumentParser, Any]:
     reports.add_parsers(sub)
     feedback.add_parser(sub)
     return root, sub
-
-
-def _resolve_client_type[C: Transport](
-    client_type: type[C] | Callable[[], type[C]],
-) -> type[C]:
-    return client_type if isinstance(client_type, type) else client_type()
 
 
 def _login(args: argparse.Namespace, client_type: type[Transport]) -> dict[str, Any]:
@@ -127,37 +120,27 @@ def doctor(client_type: type[Transport]) -> tuple[dict[str, Any], bool]:
     return result, not todo
 
 
-def _local(
-    args: argparse.Namespace,
-    client_type: type[Transport] | Callable[[], type[Transport]],
-) -> int | None:
+def _local(args: argparse.Namespace, client_type: type[Transport]) -> int | None:
     """Run a command that needs no access. Return None for the other commands."""
+    from . import auth, update
+    from .install import install, setup
+
     healthy = True
     match args.cmd:
         case "setup":
-            from .install import setup
-
             emit(setup(args.folder))
         case "skills":
-            from .install import install
-
             emit(install(args.project)._asdict())
         case "feedback":
-            from . import feedback
-
             emit(feedback.report(args))
         case "login":
-            emit(_login(args, _resolve_client_type(client_type)))
+            emit(_login(args, client_type))
         case "logout":
-            from . import auth
-
             emit({"signed_out": auth.logout(auth.api_origin())})
         case "update":
-            from . import update
-
             emit(update.update())
         case "doctor":
-            result, healthy = doctor(_resolve_client_type(client_type))
+            result, healthy = doctor(client_type)
             emit(result)
         case _:
             return None
@@ -184,16 +167,20 @@ def _remote[C: Transport](
         case "api":
             emit(_api(args, client))
         case "reports":
-            from . import reports
-
             emit(reports.list_reports(args, client))
         case "report":
-            from . import reports
-
             emit(reports.report(args, client))
         case _:
             return command(args, client)
     return 0
+
+
+def _resolve_client[C: Transport](
+    client_type: type[C] | Callable[[], type[C]],
+) -> type[C]:
+    if isinstance(client_type, type):
+        return cast("type[C]", client_type)
+    return client_type()
 
 
 def run[C: Transport](
@@ -204,40 +191,37 @@ def run[C: Transport](
 ) -> int:
     """Run one command and return its exit code. COMMAND runs those of the SDK."""
     args = root.parse_args(argv)
+
+    import httpx
+
+    from .transport import ApiError
+
+    resolved = _resolve_client(client_type)
     try:
-        code = _local(args, client_type)
+        code = _local(args, resolved)
         if code is None:
-            resolved = _resolve_client_type(client_type)
             with resolved.from_env() as client:
                 code = _remote(args, client, command)
     except (
         TypeError,
         ValueError,
         OSError,
+        ApiError,
+        httpx.HTTPError,
         subprocess.TimeoutExpired,
     ) as exc:
         print(f"{PRODUCT.command}: {exc}", file=sys.stderr)
         return 1
-    except Exception as exc:
-        from .transport import ApiError
-
-        if isinstance(exc, ApiError):
-            print(f"{PRODUCT.command}: {exc}", file=sys.stderr)
-            return 1
-        httpx_mod = sys.modules.get("httpx")
-        if httpx_mod is not None and isinstance(exc, httpx_mod.HTTPError):
-            print(f"{PRODUCT.command}: {exc}", file=sys.stderr)
-            return 1
-        raise
     return code
 
 
 def main(command: Callable[[], int]) -> None:
     """Run the command, then keep the installation up to date."""
     code = command()
+
+    from . import update
+
     sys.stdout.flush()
     if sys.argv[1:2] != ["update"]:
-        from . import update
-
         update.after_command()
     raise SystemExit(code)

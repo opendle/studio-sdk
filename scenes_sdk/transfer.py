@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from .transport import RETRY_STATUS, ApiError, Transport, error_detail, json_object
@@ -15,8 +16,8 @@ if TYPE_CHECKING:
 
     import httpx
 
-_SEND_BLOCK = 1 << 18
 _MAX_PART_BYTES = 8 << 20
+_SEND_BLOCK = 1 << 18
 _PART_TIMEOUT_S = 300.0
 _CONFLICT = 409
 
@@ -40,6 +41,29 @@ def _counter(
     return on_sent
 
 
+@dataclass(frozen=True)
+class _FilePart:
+    """Read the same range on each iteration, including a retry after a 401."""
+
+    handle: BinaryIO
+    offset: int
+    length: int
+    on_sent: Callable[[int], None] | None
+
+    def __iter__(self) -> Iterator[bytes]:
+        self.handle.seek(self.offset)
+        sent = 0
+        while sent < self.length:
+            block = self.handle.read(min(_SEND_BLOCK, self.length - sent))
+            if not block:
+                msg = "The file was truncated during upload."
+                raise OSError(msg)
+            yield block
+            sent += len(block)
+            if self.on_sent is not None:
+                self.on_sent(sent)
+
+
 class UploadClient(Transport):
     """A client that sends files to an upload session of the API.
 
@@ -50,39 +74,18 @@ class UploadClient(Transport):
     def _put_part(
         self,
         upload_path: str,
-        handle: BinaryIO | None,
-        offset: int,
+        content: bytes | _FilePart,
         length: int,
         span: str,
-        on_sent: Callable[[int], None] | None = None,
     ) -> httpx.Response | None:
-        """Send one part by streaming bounded blocks from HANDLE.
-
-        Return None after a failure that a retry can fix.
-        """
-
-        def stream_blocks() -> Iterator[bytes]:
-            assert handle is not None
-            handle.seek(offset)
-            remaining = length
-            sent = 0
-            while remaining > 0:
-                block = handle.read(min(_SEND_BLOCK, remaining))
-                if not block:
-                    msg = "File shrank during upload."
-                    raise OSError(msg)
-                remaining -= len(block)
-                sent += len(block)
-                yield block
-                if on_sent is not None:
-                    on_sent(sent)
-
+        """Send one part. Return None after a failure that a retry can fix."""
         try:
             return self._send(
                 "PUT",
                 upload_path,
                 retry=False,
-                content=b"" if length == 0 else stream_blocks(),
+                content=content,
+                replayable=True,
                 headers={
                     "Content-Length": str(length),
                     "Content-Range": f"bytes {span}",
@@ -111,20 +114,22 @@ class UploadClient(Transport):
         byte counts. The sent count goes back when a part is sent again.
         """
         size = path.stat().st_size
-        part_limit = max(1, min(part_bytes, _MAX_PART_BYTES))
         offset = 0
         failures = 0
 
         with path.open("rb") as handle:
             while True:
-                length = min(part_limit, size - offset)
+                length = min(part_bytes, _MAX_PART_BYTES, max(0, size - offset))
                 reply = self._put_part(
                     upload_path,
-                    handle,
-                    offset,
+                    _FilePart(
+                        handle,
+                        offset,
+                        length,
+                        _counter(on_progress, offset, size),
+                    ),
                     length,
                     f"{offset}-{offset + length - 1}/{size}",
-                    _counter(on_progress, offset, size),
                 )
                 if reply is None or reply.status_code == _CONFLICT:
                     if failures >= self.retries:
@@ -134,7 +139,7 @@ class UploadClient(Transport):
                         raise self._error("PUT", upload_path, 0, detail)
                     failures += 1
                     self._sleep(self._backoff(failures))
-                    reply = self._put_part(upload_path, None, 0, 0, f"*/{size}")
+                    reply = self._put_part(upload_path, b"", 0, f"*/{size}")
                     if reply is None or reply.status_code == _CONFLICT:
                         continue
                 else:

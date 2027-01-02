@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
 import random
+import re
 import time
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime
@@ -16,13 +18,14 @@ from urllib.parse import quote
 
 import httpx
 
+from .auth import LoginError, api_origin, stored_login
 from .product import PRODUCT
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Mapping
     from pathlib import Path
 
-    from pydantic import BaseModel
+    from pydantic import BaseModel, TypeAdapter
 
 RETRY_STATUS = frozenset({429, 502, 503, 504})
 _RETRY_METHODS = frozenset({"GET", "HEAD", "PUT", "DELETE"})
@@ -104,41 +107,56 @@ def json_object(data: object) -> dict[str, Any]:
     return cast("dict[str, Any]", data)
 
 
-def answer(kind: Any, data: object) -> Any:
-    """Return DATA as KIND, for example `list[SomeModel]`."""
+@functools.lru_cache(maxsize=256)
+def _adapter(kind: Any) -> TypeAdapter[Any]:
+    """Return a cached Pydantic type adapter for KIND."""
     from pydantic import TypeAdapter
 
-    return TypeAdapter[Any](kind).validate_python(data)
+    return TypeAdapter[Any](kind)
+
+
+def answer(kind: Any, data: object) -> Any:
+    """Return DATA as KIND, for example `list[SomeModel]`."""
+    try:
+        adapter = _adapter(kind)
+    except TypeError:
+        # Annotated metadata may be unhashable.
+        from pydantic import TypeAdapter
+
+        adapter = TypeAdapter[Any](kind)
+    return adapter.validate_python(data)
 
 
 def as_json(value: object) -> Any:
     """Return response models as JSON-ready data with the field names of the API."""
-    if isinstance(value, (str, int, float, bool, type(None), dict)):
-        return value
-    if isinstance(value, list):
-        return [as_json(item) for item in cast("list[object]", value)]
     from pydantic import BaseModel
 
     if isinstance(value, BaseModel):
         return value.model_dump(mode="json", by_alias=True)
+    if isinstance(value, list):
+        return [as_json(item) for item in cast("list[object]", value)]
     return value
 
 
-def _range_start(response: httpx.Response) -> int | None:
-    """Return the first byte offset of a 206 Content-Range header, or None."""
-    header = response.headers.get("Content-Range", "").strip()
-    if not header.startswith("bytes "):
+def _download_headers(size: int, etag: str) -> dict[str, str]:
+    """Ask for unencoded bytes and resume against the original ETag."""
+    headers = {"Accept": "*/*", "Accept-Encoding": "identity"}
+    if size:
+        headers["Range"] = f"bytes={size}-"
+        if etag.startswith('"'):
+            headers["If-Range"] = etag
+    return headers
+
+
+def _range_total(response: httpx.Response, start: int) -> int | None:
+    """Accept only a requested suffix that reaches the end of the file."""
+    match = re.fullmatch(
+        rf"bytes {start}-([0-9]+)/([0-9]+)",
+        response.headers.get("Content-Range", ""),
+    )
+    if not start or not match or int(match[1]) + 1 != int(match[2]):
         return None
-    span = header[6:].split("/", 1)[0]
-    start, sep, _ = span.partition("-")
-    return int(start) if sep and start.isdecimal() else None
-
-
-def _hash_prefix(path: Path) -> tuple[hashlib._Hash, int]:
-    """Return a SHA-256 hasher and byte count for the existing prefix on disk."""
-    with path.open("rb") as handle:
-        digest = hashlib.file_digest(handle, "sha256")
-        return digest, handle.tell()
+    return int(match[2])
 
 
 class Transport(ABC):
@@ -192,8 +210,6 @@ class Transport(ABC):
         The variables have the prefix of the product: `<PREFIX>_API_TOKEN`, and
         `<PREFIX>_API_URL` for another origin than the public app.
         """
-        from .auth import LoginError, api_origin, stored_login
-
         url = api_origin()
         token = os.environ.get(PRODUCT.variable("API_TOKEN"), "").strip()
         if token:
@@ -243,7 +259,8 @@ class Transport(ABC):
         retry: bool,
         params: Mapping[str, Any] | httpx.QueryParams | None = None,
         json_body: Any = None,
-        content: bytes | Iterator[bytes] | None = None,
+        content: bytes | Iterable[bytes] | None = None,
+        replayable: bool = False,
         headers: Mapping[str, str] | None = None,
         ok_status: frozenset[int] = frozenset(),
         timeout_s: float | None = None,
@@ -257,6 +274,7 @@ class Transport(ABC):
                 params=params,
                 json=json_body,
                 content=content,
+                extensions={"opendle.replayable": replayable},
                 headers=headers,
                 timeout=(
                     httpx.USE_CLIENT_DEFAULT
@@ -268,9 +286,9 @@ class Transport(ABC):
         return self._attempts(method, path, send, retry=retry, ok_status=ok_status)
 
     def _backoff(self, attempt: int) -> float:
-        """Return an exponential pause with equal jitter, capped at one minute."""
-        base = min(self.backoff_s * (2**attempt), _LONGEST_PAUSE_S)
-        return base * (0.5 + 0.5 * random.random())
+        """Spread concurrent retries over the second half of each interval."""
+        ceiling = min(self.backoff_s * 2**attempt, _LONGEST_PAUSE_S)
+        return random.uniform(ceiling / 2, ceiling)
 
     def _attempts(
         self,
@@ -320,99 +338,60 @@ class Transport(ABC):
     ) -> tuple[int, str]:
         """Download the file of an API path to TARGET. Return its size and SHA-256.
 
-        The content streams in blocks to `<name>.part` next to TARGET while
-        computing SHA-256 in-flight, then replaces TARGET atomically. After a
-        retryable failure or dropped connection, the client resumes with an
-        HTTP `Range` request and hashes the existing `.part` prefix if needed.
-        TARGET stays untouched when the download fails.
+        The content goes in blocks to `<name>.part` next to TARGET, which
+        replaces TARGET when it is complete. A dropped connection resumes at the
+        last written byte if the server supports ranges. A failed download
+        leaves TARGET unchanged.
         TIMEOUT_S limits the wait for the next bytes, not the whole download.
 
         Raises:
             ApiError: When the server refuses the file or does not send it.
-            ValueError: When PATH is invalid or content mismatches EXPECTED_SHA256.
+            ValueError: When the content does not have EXPECTED_SHA256.
 
         """
-        if not path.startswith(_API) or "\\" in path:
-            msg = f"A {PRODUCT.name} request must use a relative API path."
-            raise ValueError(msg)
         part = target.with_name(f"{target.name}.part")
+        size, digest = 0, hashlib.sha256()
+        etag = ""
+
+        def send() -> httpx.Response:
+            nonlocal size, digest, etag
+            with self._http.stream(
+                "GET",
+                path,
+                headers=_download_headers(size, etag),
+                timeout=httpx.Timeout(timeout_s, connect=10.0),
+            ) as response:
+                if size and response.status_code == _RANGE_NOT_SATISFIABLE:
+                    size, digest = 0, hashlib.sha256()
+                    msg = "Range refused, restarting the download."
+                    raise httpx.RemoteProtocolError(msg)
+                if not response.is_success:
+                    response.read()
+                    return response
+                total = None
+                if response.status_code == _PARTIAL_CONTENT:
+                    total = _range_total(response, size)
+                    if total is None:
+                        size, digest = 0, hashlib.sha256()
+                        msg = "Invalid Content-Range, restarting the download."
+                        raise httpx.RemoteProtocolError(msg)
+                else:
+                    size, digest = 0, hashlib.sha256()
+                    etag = response.headers.get("ETag", "")
+                with part.open("ab" if size else "wb") as file:
+                    for block in response.iter_bytes():
+                        file.write(block)
+                        digest.update(block)
+                        size += len(block)
+                if total is not None and size != total:
+                    size, digest = 0, hashlib.sha256()
+                    msg = "Incomplete range, restarting the download."
+                    raise httpx.RemoteProtocolError(msg)
+                return response
+
         target.parent.mkdir(parents=True, exist_ok=True)
-        part.unlink(missing_ok=True)
-        size = 0
-        digest = hashlib.sha256()
-        digest_bytes = 0
-        attempt = 0
-
         try:
-            while True:
-                last = attempt >= self.retries
-                have = part.stat().st_size if part.exists() else 0
-                headers = {"Accept": "*/*"}
-                if have:
-                    headers["Range"] = f"bytes={have}-"
-                pause = self._backoff(attempt)
-                try:
-                    with self._http.stream(
-                        "GET",
-                        path,
-                        headers=headers,
-                        timeout=httpx.Timeout(timeout_s, connect=10.0),
-                    ) as response:
-                        if (
-                            response.status_code == _RANGE_NOT_SATISFIABLE
-                            and have > 0
-                            and not last
-                        ):
-                            response.read()
-                            part.unlink(missing_ok=True)
-                            size, digest, digest_bytes = 0, hashlib.sha256(), 0
-                            attempt += 1
-                            continue
-                        if not response.is_success:
-                            response.read()
-                            if last or response.status_code not in RETRY_STATUS:
-                                raise self._error(
-                                    "GET",
-                                    path,
-                                    response.status_code,
-                                    error_detail(response),
-                                    response,
-                                )
-                            pause = max(
-                                pause, min(_retry_after(response), _LONGEST_PAUSE_S)
-                            )
-                        else:
-                            append = (
-                                have > 0
-                                and response.status_code == _PARTIAL_CONTENT
-                                and _range_start(response) in (None, have)
-                            )
-                            if append:
-                                if digest_bytes != have:
-                                    digest, digest_bytes = _hash_prefix(part)
-                                size = digest_bytes
-                                mode = "ab"
-                            else:
-                                size = 0
-                                digest = hashlib.sha256()
-                                digest_bytes = 0
-                                mode = "wb"
-                            with part.open(mode) as file:
-                                for block in response.iter_bytes():
-                                    file.write(block)
-                                    digest.update(block)
-                                    size += len(block)
-                            digest_bytes = size
-                            break
-                except httpx.TransportError as exc:
-                    if last:
-                        detail = f"{type(exc).__name__}: {exc}"
-                        raise self._error("GET", path, 0, detail) from exc
-                    if part.exists() and part.stat().st_size == size:
-                        digest_bytes = size
-                self._sleep(pause)
-                attempt += 1
-
+            self._attempts("GET", path, send, retry=True)
             sha256 = digest.hexdigest()
             if expected_sha256 is not None and sha256 != expected_sha256.lower():
                 msg = f"{path} has the SHA-256 {sha256}, expected {expected_sha256}."

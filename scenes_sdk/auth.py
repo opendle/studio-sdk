@@ -7,7 +7,6 @@ the browser, so no token goes through a chat or a shell history.
 
 from __future__ import annotations
 
-import atexit
 import base64
 import contextlib
 import hashlib
@@ -16,7 +15,6 @@ import os
 import secrets
 import socket
 import sys
-import threading
 import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -122,31 +120,10 @@ def _save(origin: str, record: dict[str, Any] | None) -> None:
     write_private(_logins(), logins)
 
 
-_OAUTH_CLIENT: httpx.Client | None = None
-_OAUTH_LOCK = threading.Lock()
-
-
-def _close_oauth_client() -> None:
-    global _OAUTH_CLIENT
-    with _OAUTH_LOCK:
-        if _OAUTH_CLIENT is not None:
-            _OAUTH_CLIENT.close()
-            _OAUTH_CLIENT = None
-
-
-def _oauth_client() -> httpx.Client:
-    global _OAUTH_CLIENT
-    with _OAUTH_LOCK:
-        if _OAUTH_CLIENT is None or _OAUTH_CLIENT.is_closed:
-            _OAUTH_CLIENT = httpx.Client(timeout=30.0)
-            atexit.register(_close_oauth_client)
-        return _OAUTH_CLIENT
-
-
 def _oauth(origin: str, path: str, **request: Any) -> dict[str, Any]:
     """Send one OAuth request. The answer of a refusal has no secret."""
     try:
-        response = _oauth_client().post(f"{origin}/oauth/{path}", **request)
+        response = httpx.post(f"{origin}/oauth/{path}", timeout=30.0, **request)
     except httpx.TransportError as exc:
         msg = f"Could not reach {origin}: {type(exc).__name__}."
         raise ConnectionError(msg) from exc
@@ -175,16 +152,40 @@ class StoredLogin(httpx.Auth):
     def __init__(self, origin: str) -> None:
         """Use the sign-in of one origin."""
         self.origin = origin
+        self._cached: tuple[tuple[Path, int, int, int] | None, str, float] | None = None
+
+    @staticmethod
+    def _file_stamp(path: Path) -> tuple[Path, int, int, int] | None:
+        try:
+            stat = path.stat()
+        except OSError:
+            return None
+        return (path, stat.st_ino, stat.st_mtime_ns, stat.st_size)
 
     def token(self, *, refused: str | None = None) -> str:
         """Return a current token. A refused token is renewed."""
-        record = read_json(_logins()).get(self.origin)
+        path = _logins()
+        stamp = self._file_stamp(path)
+        if (
+            refused is None
+            and stamp is not None
+            and self._cached is not None
+            and self._cached[0] == stamp
+            and self._cached[2] - time.time() > _RENEW_BEFORE_S
+        ):
+            return self._cached[1]
+        if refused is not None:
+            self._cached = None
+        record = read_json(path).get(self.origin)
         if record and self._current(record, refused):
-            return str(record["access_token"])
+            token = str(record["access_token"])
+            self._cached = (stamp, token, float(record["expires_at"]))
+            return token
         with locked("login"):
             # Another process can have renewed the token in the meantime.
-            record = read_json(_logins()).get(self.origin)
+            record = read_json(path).get(self.origin)
             if not record:
+                self._cached = None
                 raise LoginError(_SIGN_IN)
             if not self._current(record, refused):
                 tokens = _oauth(
@@ -198,7 +199,13 @@ class StoredLogin(httpx.Auth):
                 )
                 record = _record(record["client_id"], tokens)
                 _save(self.origin, record)
-        return str(record["access_token"])
+            token = str(record["access_token"])
+            self._cached = (
+                self._file_stamp(path),
+                token,
+                float(record["expires_at"]),
+            )
+        return token
 
     @staticmethod
     def _current(record: dict[str, Any], refused: str | None) -> bool:
@@ -212,9 +219,11 @@ class StoredLogin(httpx.Auth):
         token = self.token()
         request.headers["Authorization"] = f"Bearer {token}"
         response = yield request
-        # A file stream is used up and cannot be sent again.
-        if response.status_code == _UNAUTHORIZED and isinstance(
-            request.stream, httpx.ByteStream
+        # A seekable SDK part can replay its exact range. Other streams
+        # may already be exhausted, so never resend them implicitly.
+        if response.status_code == _UNAUTHORIZED and (
+            isinstance(request.stream, httpx.ByteStream)
+            or request.extensions.get("opendle.replayable")
         ):
             token = self.token(refused=token)
             request.headers["Authorization"] = f"Bearer {token}"
