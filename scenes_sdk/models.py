@@ -521,6 +521,7 @@ class ComputeJobOut(_Model):
         "transcribe",
         "align",
         "matte_depth",
+        "kimodo",
         "simplify",
         "assemble",
     ]
@@ -542,6 +543,7 @@ class ComputeRequest(_Request):
     demucs: DemucsOptions | None = None
     end_frame: Annotated[int, Field(ge=0, le=1048574)] | None = None
     frame: Annotated[int, Field(ge=0, le=1048574)] = 1
+    kimodo: KimodoOptions | None = None
     kind: Literal[
         "transcode",
         "blender",
@@ -552,6 +554,7 @@ class ComputeRequest(_Request):
         "transcribe",
         "align",
         "matte_depth",
+        "kimodo",
     ]
     machine_id: str | None = None
     matte_depth: MatteDepthOptions | None = None
@@ -1851,6 +1854,18 @@ class JobWorkerOut(_Model):
     state: Literal["waiting", "running"]
 
 
+class KimodoOptions(_Request):
+    """3D human motion (`Kimodo-SOMA-RP-v1.2`) on a private NVIDIA GPU."""
+
+    bvh: bool = False
+    diffusion_steps: Annotated[int, Field(ge=10, le=250)] = 100
+    duration: Annotated[str, Field(min_length=1, max_length=64)] = "5.0"
+    model: Literal["soma-rp-v1.2"] = "soma-rp-v1.2"
+    postprocess: bool = True
+    prompt: Annotated[str, Field(min_length=1, max_length=2000)]
+    seed: Annotated[int, Field(ge=0, le=2147483647)] | None = None
+
+
 class LatestDockerBuild(_Model):
     """The newest published Docker worker image."""
 
@@ -2291,6 +2306,7 @@ class PrivateJobOut(_Model):
         "transcribe",
         "align",
         "matte_depth",
+        "kimodo",
         "simplify",
         "assemble",
     ]
@@ -5089,6 +5105,7 @@ class WorkerOptionOut(_Model):
         "image",
         "audio",
         "analysis",
+        "motion",
     ]
     license: str | None
     license_url: str | None
@@ -5298,6 +5315,7 @@ __all__ = [
     "JobOut",
     "JobResponse",
     "JobWorkerOut",
+    "KimodoOptions",
     "LatestDockerBuild",
     "LinkedAssetItemOut",
     "LinkedAssetOut",
