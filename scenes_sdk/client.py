@@ -7,6 +7,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
+from pathlib import PureWindowsPath
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, get_args
 
 from scenes_sdk._base import ScenesError, _object, _segment, error_detail
@@ -164,9 +165,9 @@ def _refuse_cut(data: Mapping[str, Any], *cursors: str) -> None:
 
 
 def _safe_filename(name: str) -> str:
-    """Return the final path component of NAME, rejecting empty or dot-only names."""
+    """Keep only a basename that cannot change the destination drive."""
     filename = name.replace("\\", "/").rsplit("/", 1)[-1]
-    if filename in {"", ".", ".."}:
+    if filename in {"", ".", ".."} or PureWindowsPath(filename).drive:
         raise ValueError("Specify a safe output filename.")
     return filename
 

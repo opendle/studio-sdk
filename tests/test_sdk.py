@@ -400,6 +400,8 @@ def test_download_normalizes_backslash_filenames(
         "",
         ".",
         "..",
+        "D:clip.mp4",
+        r"folder\D:clip.mp4",
         r"foo\..",
         r"foo\.",
         "foo\\",
