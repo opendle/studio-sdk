@@ -7,6 +7,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
+from pathlib import PureWindowsPath
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, get_args
 
 from scenes_sdk._base import ScenesError, _object, _segment, error_detail
@@ -163,6 +164,14 @@ def _refuse_cut(data: Mapping[str, Any], *cursors: str) -> None:
         raise ValueError(f"The project is too large for one read ({', '.join(cut)}).")
 
 
+def _safe_filename(name: str) -> str:
+    """Keep only a basename that cannot change the destination drive."""
+    filename = name.replace("\\", "/").rsplit("/", 1)[-1]
+    if filename in {"", ".", ".."} or PureWindowsPath(filename).drive:
+        raise ValueError("Specify a safe output filename.")
+    return filename
+
+
 class ProjectDetail(dict[str, Any]):
     """A project or cut read with the sections that the caller named.
 
@@ -293,10 +302,7 @@ class ScenesClient(Operations):
                 0,
                 f"Scenes has SHA-256 {meta.sha256}, expected {expected_sha256}.",
             )
-        filename = meta.filename.replace("\\\\", "/").rsplit("/", 1)[-1]
-        if dest.is_dir() and filename in {"", ".", ".."}:
-            raise ValueError("Specify a safe output filename.")
-        target = dest / filename if dest.is_dir() else dest
+        target = dest / _safe_filename(meta.filename) if dest.is_dir() else dest
         if target.is_file() and sha256_file(target) == meta.sha256:
             return target
         path = f"/api/v1/media/{_segment(media_id)}/content"
@@ -313,11 +319,11 @@ class ScenesClient(Operations):
         frame on demand (`GET /api/v1/media/{_segment(media_id)}/last-frame`).
         """
         meta = self.read_media(media_id)
-        stem = (
-            meta.filename.replace("\\\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0]
-            or "video"
-        )
-        target = dest / f"{stem}-last.png" if dest.is_dir() else dest
+        if dest.is_dir():
+            stem = _safe_filename(meta.filename).rsplit(".", 1)[0] or "video"
+            target = dest / f"{stem}-last.png"
+        else:
+            target = dest
         self.download_file(f"/api/v1/media/{_segment(media_id)}/last-frame", target)
         return target
 

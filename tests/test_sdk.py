@@ -328,3 +328,130 @@ def test_compute_jobs_by_id(monkeypatch, capsys):
     monkeypatch.setattr(ScenesClient, "from_env", lambda: client)
     assert cli.run(["compute", "jobs", "j1", "j2"]) == 0
     assert json.loads(capsys.readouterr().out) == [{"id": "j1"}, {"id": "j2"}]
+
+
+def _media_transport(
+    filename: str, payload: bytes, frame: bytes
+) -> httpx.MockTransport:
+    sha = hashlib.sha256(payload).hexdigest()
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/v1/media/m1":
+            return httpx.Response(
+                200,
+                json={
+                    "id": "m1",
+                    "filename": filename,
+                    "media_role": "video",
+                    "size_bytes": len(payload),
+                    "content_type": "video/mp4",
+                    "created_at": "2030-01-01T00:00:00Z",
+                    "url": "/media/m1",
+                    "sha256": sha,
+                },
+            )
+        if request.url.path == "/api/v1/media/m1/content":
+            return httpx.Response(200, content=payload)
+        if request.url.path == "/api/v1/media/m1/last-frame":
+            return httpx.Response(200, content=frame)
+        raise AssertionError(f"Unexpected path {request.url.path}")
+
+    return httpx.MockTransport(handle)
+
+
+@pytest.mark.parametrize(
+    ("raw_filename", "expected_media", "expected_frame"),
+    [
+        (r"foo\..\bar.mp4", "bar.mp4", "bar-last.png"),
+        (r"..\secret.txt", "secret.txt", "secret-last.png"),
+        (r"C:\evil\clip.mp4", "clip.mp4", "clip-last.png"),
+        (r"a/b\c\..\clip.mov", "clip.mov", "clip-last.png"),
+        (r"\\server\share\shot.mp4", "shot.mp4", "shot-last.png"),
+        (r"..\.mp4", ".mp4", "video-last.png"),
+    ],
+)
+def test_download_normalizes_backslash_filenames(
+    tmp_path, raw_filename, expected_media, expected_frame
+):
+    payload = b"video-bytes"
+    frame = b"png-bytes"
+    out_dir = tmp_path / "downloads"
+    out_dir.mkdir()
+
+    with ScenesClient(
+        "https://scenes.example.org",
+        "example",
+        transport=_media_transport(raw_filename, payload, frame),
+    ) as client:
+        media_path = client.download_media("m1", out_dir)
+        frame_path = client.download_last_frame("m1", out_dir)
+
+    assert media_path == out_dir / expected_media
+    assert media_path.parent == out_dir
+    assert media_path.read_bytes() == payload
+    assert frame_path == out_dir / expected_frame
+    assert frame_path.parent == out_dir
+    assert frame_path.read_bytes() == frame
+
+
+@pytest.mark.parametrize(
+    "raw_filename",
+    [
+        "",
+        ".",
+        "..",
+        "D:clip.mp4",
+        r"folder\D:clip.mp4",
+        r"foo\..",
+        r"foo\.",
+        "foo\\",
+        "foo/",
+        r"..\..",
+    ],
+)
+def test_download_rejects_unsafe_filenames_for_directory_dest(tmp_path, raw_filename):
+    payload = b"video-bytes"
+    frame = b"png-bytes"
+    out_dir = tmp_path / "downloads"
+    out_dir.mkdir()
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/v1/media/m1"
+        return httpx.Response(
+            200,
+            json={
+                "id": "m1",
+                "filename": raw_filename,
+                "media_role": "video",
+                "size_bytes": len(payload),
+                "content_type": "video/mp4",
+                "created_at": "2030-01-01T00:00:00Z",
+                "url": "/media/m1",
+                "sha256": hashlib.sha256(payload).hexdigest(),
+            },
+        )
+
+    with ScenesClient(
+        "https://scenes.example.org",
+        "example",
+        transport=httpx.MockTransport(handle),
+    ) as client:
+        with pytest.raises(ValueError, match="safe output filename"):
+            client.download_media("m1", out_dir)
+        with pytest.raises(ValueError, match="safe output filename"):
+            client.download_last_frame("m1", out_dir)
+
+    assert list(out_dir.iterdir()) == []
+
+    # An explicit file destination still succeeds even when the server filename is unsafe.
+    explicit_media = tmp_path / "explicit.mp4"
+    explicit_frame = tmp_path / "explicit-last.png"
+    with ScenesClient(
+        "https://scenes.example.org",
+        "example",
+        transport=_media_transport(raw_filename, payload, frame),
+    ) as client:
+        assert client.download_media("m1", explicit_media) == explicit_media
+        assert client.download_last_frame("m1", explicit_frame) == explicit_frame
+    assert explicit_media.read_bytes() == payload
+    assert explicit_frame.read_bytes() == frame
