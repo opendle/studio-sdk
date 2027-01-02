@@ -43,6 +43,8 @@ if TYPE_CHECKING:
 
 _UPLOAD_BLOCK = 1 << 18
 _REMARKS_WORKERS = 4
+# A connection can end without a reset. Resume after this time without bytes.
+_STALL_S = 60.0
 
 __all__ = [
     "AUDIO_SUFFIXES",
@@ -307,7 +309,9 @@ class ScenesClient(Operations):
             return target
         path = f"/api/v1/media/{_segment(media_id)}/content"
         try:
-            self.download_file(path, target, expected_sha256=meta.sha256)
+            self.download_file(
+                path, target, expected_sha256=meta.sha256, timeout_s=_STALL_S
+            )
         except ValueError as exc:
             raise ScenesError("GET", path, 0, str(exc)) from exc
         return target
@@ -324,7 +328,9 @@ class ScenesClient(Operations):
             target = dest / f"{stem}-last.png"
         else:
             target = dest
-        self.download_file(f"/api/v1/media/{_segment(media_id)}/last-frame", target)
+        self.download_file(
+            f"/api/v1/media/{_segment(media_id)}/last-frame", target, timeout_s=_STALL_S
+        )
         return target
 
     def upload_website(
