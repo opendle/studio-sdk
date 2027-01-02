@@ -567,6 +567,7 @@ class ComputeResponse(_Model):
 
     can_share: bool
     jobs: list[ComputeJobOut]
+    latest_docker_build: LatestDockerBuild | None = None
     machines: list[WorkerOut]
     offload_video_transcodes: bool
     preference: Literal["own", "hybrid", "cloud"]
@@ -1848,6 +1849,13 @@ class JobWorkerOut(_Model):
     progress: float | None = None
     since: datetime
     state: Literal["waiting", "running"]
+
+
+class LatestDockerBuild(_Model):
+    """The newest published Docker worker image."""
+
+    published_at: datetime
+    revision: str
 
 
 class LinkedAssetItemOut(_Model):
@@ -5290,6 +5298,7 @@ __all__ = [
     "JobOut",
     "JobResponse",
     "JobWorkerOut",
+    "LatestDockerBuild",
     "LinkedAssetItemOut",
     "LinkedAssetOut",
     "LinkedVideoSummaryOut",

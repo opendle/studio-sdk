@@ -2744,6 +2744,17 @@
             "title": "Jobs",
             "type": "array"
           },
+          "latest_docker_build": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatestDockerBuild"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newest published Docker worker. A Docker worker with another `hardware.docker_revision` can update. Null until Scenes has read the registry."
+          },
           "machines": {
             "items": {
               "$ref": "#/components/schemas/WorkerOut"
@@ -9904,6 +9915,28 @@
           "since"
         ],
         "title": "JobWorkerOut",
+        "type": "object"
+      },
+      "LatestDockerBuild": {
+        "additionalProperties": true,
+        "description": "The newest published Docker worker image.",
+        "properties": {
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "revision": {
+            "description": "The full Git revision that its workers report as `hardware.docker_revision`.",
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision",
+          "published_at"
+        ],
+        "title": "LatestDockerBuild",
         "type": "object"
       },
       "LinkedAssetItemOut": {
