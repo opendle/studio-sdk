@@ -8,11 +8,10 @@ import zipfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from scenes_sdk.client import ScenesClient, as_json
-
 if TYPE_CHECKING:
     import argparse
 
+    from scenes_sdk.client import ScenesClient
     from scenes_sdk.models import SiteOut
 
 
@@ -126,6 +125,8 @@ def _pull(args: argparse.Namespace, client: ScenesClient) -> dict[str, Any]:
 
 
 def _push(args: argparse.Namespace, client: ScenesClient) -> dict[str, Any]:
+    from scenes_sdk.client import as_json
+
     with tempfile.TemporaryDirectory() as work:
         archive = Path(work) / "site.zip"
         pack(args.folder, archive)
@@ -151,6 +152,8 @@ def _settings(args: argparse.Namespace) -> dict[str, Any]:
 
 def run(args: argparse.Namespace, client: ScenesClient) -> object:
     """Run a `website` command and return its answer. A string is plain text."""
+    from scenes_sdk.client import as_json
+
     match args.website_cmd:
         case "list":
             return [_summary(site) for site in client.list_websites().items]

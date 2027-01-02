@@ -7,18 +7,14 @@ import math
 from collections import Counter, defaultdict
 from pathlib import Path
 from time import monotonic
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from scenes_sdk.client import (
-    COST_BASES,
-    FILE_ROLES,
-    FileRole,
-    ScenesClient,
-    as_json,
-    media_role_for,
-)
+from scenes_sdk._constants import COST_BASES, FILE_ROLES, FileRole, media_role_for
 from scenes_sdk.console import emit
-from scenes_sdk.models import CostIn, CreateRevisionRequest, RevisionFileIn
+
+if TYPE_CHECKING:
+    from scenes_sdk.client import ScenesClient
+    from scenes_sdk.models import CostIn, CreateRevisionRequest, RevisionFileIn
 
 MEDIA_ROLES = ("general", "music", "audio", "video", "image", "model_3d", "document")
 REVISION_KINDS = (
@@ -184,6 +180,8 @@ def submission(
             or media_role_for(args.secondary.suffix, args.stage),
         )
 
+    from scenes_sdk.models import CreateRevisionRequest
+
     return CreateRevisionRequest(
         stage=args.stage,
         label=args.label,
@@ -325,6 +323,8 @@ def _cmd_inbox(args: argparse.Namespace, client: ScenesClient) -> int:
         msg = "--checkpoint starts at the current position. Use --since without --checkpoint."
         raise ValueError(msg)
     if not (args.checkpoint or args.wait or args.since is not None):
+        from scenes_sdk.transport import json_object
+
         projects = args.project or []
         if len(projects) > 1 or args.shot or args.revision or args.asset_item:
             msg = "Use --checkpoint, --since or --wait to watch multiple projects or specific items."
@@ -332,13 +332,19 @@ def _cmd_inbox(args: argparse.Namespace, client: ScenesClient) -> int:
         items: list[dict[str, Any]] = []
         cursor: str | None = None
         while True:
-            listed = client.list_feedback(
-                project_id=projects[0] if projects else None,
-                status=args.status or "open",
-                cursor=cursor,
+            listed = json_object(
+                client._call(
+                    "GET",
+                    "/api/v1/feedback",
+                    params={
+                        "project_id": projects[0] if projects else None,
+                        "status": args.status or "open",
+                        "cursor": cursor,
+                    },
+                )
             )
-            items += [as_json(item) for item in listed.items]
-            cursor = listed.next_cursor
+            items.extend(listed["items"])
+            cursor = listed.get("next_cursor")
             if cursor is None:
                 break
         emit(items)
@@ -346,6 +352,8 @@ def _cmd_inbox(args: argparse.Namespace, client: ScenesClient) -> int:
     if args.status:
         msg = "--status applies to the feedback list."
         raise ValueError(msg)
+
+    from scenes_sdk.client import as_json
 
     deadline = None if args.timeout is None else monotonic() + args.timeout
     cursor = args.since
@@ -377,6 +385,8 @@ def run_shared(args: argparse.Namespace, client: ScenesClient) -> int:
     elif args.cmd != "media":
         raise ValueError(f"Unknown command {args.cmd!r}.")
     elif args.media_cmd == "upload":
+        from scenes_sdk.client import as_json
+
         media, reused = client.upload_file(args.file, media_role=args.role)
         emit({**as_json(media), "reused": reused})
     elif args.last_frame:

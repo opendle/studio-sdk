@@ -34,11 +34,11 @@ def issues(monkeypatch):
     for row in rows:
         row |= {"comments": 0, "html_url": f"https://example.org/{row['number']}"}
 
-    def get(url, **_):
+    def get(self, url, **_):
         assert url == "https://api.github.com/repos/scenes-run/scenes-sdk/issues"
         return httpx.Response(200, json=rows, request=httpx.Request("GET", url))
 
-    monkeypatch.setattr(httpx, "get", get)
+    monkeypatch.setattr(httpx.Client, "get", get)
 
 
 def test_search_ranks_issues_and_skips_pull_requests(capsys):
@@ -131,7 +131,9 @@ def test_block_accidental_private_data(value, capsys):
     ],
 )
 def test_security_stays_off_github(command, monkeypatch, capsys):
-    monkeypatch.setattr(httpx, "get", lambda *a, **kw: pytest.fail("GitHub lookup"))
+    monkeypatch.setattr(
+        httpx.Client, "get", lambda *a, **kw: pytest.fail("GitHub lookup")
+    )
     assert run(command) == 1
     result = capsys.readouterr()
     assert not result.out

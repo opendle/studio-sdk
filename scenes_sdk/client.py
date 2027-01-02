@@ -5,12 +5,23 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, get_args
 
-import httpx
-
-from scenes_sdk._base import RETRY_STATUS, ScenesError, _segment, error_detail
+from scenes_sdk._base import ScenesError, _object, _segment, error_detail
+from scenes_sdk._constants import (
+    AUDIO_SUFFIXES,
+    COST_BASES,
+    DOCUMENT_SUFFIXES,
+    FILE_ROLES,
+    IMAGE_SUFFIXES,
+    VIDEO_SUFFIXES,
+    CostBasis,
+    FileRole,
+    MediaRole,
+    media_role_for,
+)
 from scenes_sdk._operations import Operations
 from scenes_sdk.models import (
     CostIn,
@@ -24,12 +35,34 @@ from scenes_sdk.transfer import sha256_file
 from scenes_sdk.transport import as_json as _as_json
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterator, Mapping, Sequence
     from pathlib import Path
 
     from pydantic import BaseModel
 
-_BLOCK = 1 << 20
+_UPLOAD_BLOCK = 1 << 18
+_REMARKS_WORKERS = 4
+
+__all__ = [
+    "AUDIO_SUFFIXES",
+    "COST_BASES",
+    "DOCUMENT_SUFFIXES",
+    "FILE_ROLES",
+    "IMAGE_SUFFIXES",
+    "VIDEO_SUFFIXES",
+    "CostBasis",
+    "FileRole",
+    "Identity",
+    "MediaRole",
+    "ProjectDetail",
+    "ScenesClient",
+    "Section",
+    "UploadResult",
+    "as_json",
+    "make_cost",
+    "media_role_for",
+    "revision_key",
+]
 
 
 class UploadResult(NamedTuple):
@@ -37,38 +70,6 @@ class UploadResult(NamedTuple):
 
     media: MediaOut
     reused: bool
-
-
-MediaRole = Literal[
-    "general", "music", "audio", "video", "image", "model_3d", "document"
-]
-
-FileRole = Literal[
-    "board",
-    "stem",
-    "start_frame",
-    "end_frame",
-    "keyframe",
-    "caption",
-    "subtitle",
-    "reference",
-    "document",
-    "other",
-]
-FILE_ROLES: tuple[FileRole, ...] = (
-    "board",
-    "stem",
-    "start_frame",
-    "end_frame",
-    "keyframe",
-    "caption",
-    "subtitle",
-    "reference",
-    "document",
-    "other",
-)
-CostBasis = Literal["computed", "billed", "credits", "included"]
-COST_BASES: tuple[CostBasis, ...] = ("computed", "billed", "credits", "included")
 
 
 def make_cost(
@@ -114,43 +115,6 @@ _HEX_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 def as_json(model: BaseModel) -> dict[str, Any]:
     """Return a response model as JSON-ready data with Scenes's field names."""
     return dict(_as_json(model))
-
-
-IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp"})
-VIDEO_SUFFIXES = frozenset({".mp4", ".mov", ".webm", ".mkv"})
-AUDIO_SUFFIXES = frozenset({".wav", ".mp3", ".flac", ".m4a", ".aac", ".ogg", ".opus"})
-DOCUMENT_SUFFIXES = frozenset(
-    {
-        ".json",
-        ".txt",
-        ".md",
-        ".srt",
-        ".vtt",
-        ".ass",
-        ".pdf",
-        ".py",
-        ".sh",
-        ".js",
-        ".mjs",
-        ".ts",
-        ".forma",
-    }
-)
-
-
-def media_role_for(suffix: str, stage: str) -> MediaRole:
-    """Return the Scenes media role of a file from its suffix and the stage."""
-    suffix = suffix.lower()
-    if suffix in IMAGE_SUFFIXES:
-        return "image"
-    if suffix in VIDEO_SUFFIXES:
-        return "video"
-    if suffix in AUDIO_SUFFIXES:
-        # Scenes cleanup never deletes music audio.
-        return "music" if stage == "music" else "audio"
-    if suffix in DOCUMENT_SUFFIXES:
-        return "document"
-    return "general"
 
 
 def revision_key(
@@ -335,32 +299,11 @@ class ScenesClient(Operations):
         target = dest / filename if dest.is_dir() else dest
         if target.is_file() and sha256_file(target) == meta.sha256:
             return target
-        target.parent.mkdir(parents=True, exist_ok=True)
-        part = target.with_name(f"{target.name}.part")
-        part.unlink(missing_ok=True)
         path = f"/api/v1/media/{_segment(media_id)}/content"
-        failures = 0
-        while True:
-            have = part.stat().st_size if part.exists() else 0
-            try:
-                self._stream_to(path, part, have)
-                break
-            except (httpx.TransportError, ScenesError) as exc:
-                code = exc.status_code if isinstance(exc, ScenesError) else 0
-                if code not in {0, *RETRY_STATUS} or failures >= self.retries:
-                    part.unlink(missing_ok=True)
-                    if isinstance(exc, ScenesError):
-                        raise
-                    raise ScenesError("GET", path, 0, str(exc)) from exc
-                failures += 1
-                self._sleep(self.backoff_s * 2**failures)
-        got = sha256_file(part)
-        if got != meta.sha256:
-            part.unlink(missing_ok=True)
-            raise ScenesError(
-                "GET", path, 0, f"SHA-256 mismatch: got {got}, want {meta.sha256}."
-            )
-        part.replace(target)
+        try:
+            self.download_file(path, target, expected_sha256=meta.sha256)
+        except ValueError as exc:
+            raise ScenesError("GET", path, 0, str(exc)) from exc
         return target
 
     def download_last_frame(self, media_id: str, dest: Path) -> Path:
@@ -375,14 +318,7 @@ class ScenesClient(Operations):
             or "video"
         )
         target = dest / f"{stem}-last.png" if dest.is_dir() else dest
-        target.parent.mkdir(parents=True, exist_ok=True)
-        part = target.with_name(f"{target.name}.part")
-        try:
-            self._stream_to(f"/api/v1/media/{_segment(media_id)}/last-frame", part, 0)
-        except BaseException:
-            part.unlink(missing_ok=True)
-            raise
-        part.replace(target)
+        self.download_file(f"/api/v1/media/{_segment(media_id)}/last-frame", target)
         return target
 
     def upload_website(
@@ -393,45 +329,50 @@ class ScenesClient(Operations):
         The version is not live (`POST /api/v1/sites/{site_id}/versions`).
         """
         path = f"/api/v1/sites/{_segment(site_id)}/versions"
+        size = archive.stat().st_size
         with archive.open("rb") as body:
-            response = self._http.post(
+
+            def stream_blocks() -> Iterator[bytes]:
+                while block := body.read(_UPLOAD_BLOCK):
+                    yield block
+
+            response = self._send(
+                "POST",
                 path,
+                retry=False,
                 params={"note": note} if note else None,
-                content=body,
+                content=stream_blocks(),
                 headers={
                     "Content-Type": "application/zip",
-                    "Content-Length": str(archive.stat().st_size),
+                    "Content-Length": str(size),
                 },
-                timeout=600,
+                timeout_s=600.0,
             )
-        if not response.is_success:
-            raise ScenesError(
-                "POST", path, response.status_code, error_detail(response)
-            )
-        return SiteVersionResponse.model_validate(response.json())
+        return SiteVersionResponse.model_validate_json(response.content)
 
     def download_website(self, site_id: str, version_id: str, dest: Path) -> Path:
         """Download all files of a website version as the ZIP file DEST."""
-        self._stream_to(
+        self.download_file(
             f"/api/v1/sites/{_segment(site_id)}/versions"
             f"/{_segment(version_id)}/archive",
             dest,
-            0,
         )
         return dest
 
     def _stream_to(self, path: str, part: Path, have: int) -> None:
-        headers = {"Range": f"bytes={have}-"} if have else {}
+        """Stream one attempt for subclasses that manage their own partial files."""
+        headers = {"Accept-Encoding": "identity"}
+        if have:
+            headers["Range"] = f"bytes={have}-"
         with self._http.stream("GET", path, headers=headers) as response:
             if not response.is_success:
                 response.read()
                 raise ScenesError(
                     "GET", path, response.status_code, error_detail(response)
                 )
-            # A server that ignores the range sends the whole file again.
             mode = "ab" if have and response.status_code == 206 else "wb"
             with part.open(mode) as out:
-                for block in response.iter_bytes(_BLOCK):
+                for block in response.iter_bytes():
                     out.write(block)
 
     def identity(self) -> Identity:
@@ -464,6 +405,31 @@ class ScenesClient(Operations):
                 return str(row["id"])
         raise ScenesError("GET", f"/projects/{project_id}", 404, f"No shot {shot!r}.")
 
+    def _revision_remarks_batches(
+        self, project_id: str, ids: list[str]
+    ) -> list[dict[str, Any]]:
+        """Fetch revision-detail batches concurrently (up to 4 workers), preserving order."""
+        if not ids:
+            return []
+        path = f"/api/v1/projects/{_segment(project_id)}/revision-details"
+        batches = [
+            ids[start : start + _DETAIL_BATCH]
+            for start in range(0, len(ids), _DETAIL_BATCH)
+        ]
+
+        def fetch(batch: list[str]) -> list[dict[str, Any]]:
+            page = _object(self._call("GET", path, params={"revision_id": batch}))
+            return list(page["items"])
+
+        if len(batches) == 1:
+            return fetch(batches[0])
+        with ThreadPoolExecutor(
+            max_workers=min(_REMARKS_WORKERS, len(batches))
+        ) as pool:
+            return [
+                row for batch_rows in pool.map(fetch, batches) for row in batch_rows
+            ]
+
     def project_detail(self, project_id: str, *sections: Section) -> ProjectDetail:
         """Return a project with all rows of the named sections, as JSON data.
 
@@ -478,23 +444,21 @@ class ScenesClient(Operations):
         if "revision_items" in named or "revision_remarks" in named:
             include.append("revisions")
         # An empty `include` gives the overview, which no command needs.
-        answer = self.read_project(
-            project_id,
-            include=include or ["audio_clips"],
-            revision_limit=_ALL_ROWS,
-            feedback_limit=_ALL_ROWS,
+        data = _object(
+            self._call(
+                "GET",
+                f"/api/v1/projects/{_segment(project_id)}",
+                params={
+                    "include": include or ["audio_clips"],
+                    "revision_limit": _ALL_ROWS,
+                    "feedback_limit": _ALL_ROWS,
+                },
+            )
         )
-        data = as_json(answer)
         _refuse_cut(data, "revisions_next_cursor", "feedback_next_cursor")
         if "revision_remarks" in named:
             ids = [str(row["id"]) for row in data["revisions"]]
-            data["revisions"] = [
-                as_json(row)
-                for start in range(0, len(ids), _DETAIL_BATCH)
-                for row in self.read_revision_details(
-                    project_id, revision_id=ids[start : start + _DETAIL_BATCH]
-                ).items
-            ]
+            data["revisions"] = self._revision_remarks_batches(project_id, ids)
         elif "revisions" in named:
             data["revisions"] = self._all_revisions(project_id)
         if data.get("asset_links") is not None:
@@ -512,12 +476,18 @@ class ScenesClient(Operations):
 
     def cut_detail(self, project_id: str) -> ProjectDetail:
         """Return the cut with its timing, clips, and full revisions, as JSON data."""
-        data = as_json(self.read_cut(project_id, include=["timing", "audio_clips"]))
+        data = _object(
+            self._call(
+                "GET",
+                f"/api/v1/projects/{_segment(project_id)}/cut",
+                params={"include": ["timing", "audio_clips"]},
+            )
+        )
         data["revisions"] = [
             row
             for row in self._all_revisions(project_id)
             if row["status"] != "rejected"
-            and (row["shot_id"] or row["stage"] in {"edit", "music"})
+            and (row.get("shot_id") or row["stage"] in {"edit", "music"})
         ]
         return ProjectDetail(data)
 
@@ -525,10 +495,13 @@ class ScenesClient(Operations):
         """Return each revision by stage, the newest version first."""
         rows: list[dict[str, Any]] = []
         cursor: str | None = None
+        path = f"/api/v1/projects/{_segment(project_id)}/revisions"
         while True:
-            page = self.list_revisions(project_id, limit=500, cursor=cursor)
-            rows += [as_json(row) for row in page.items]
-            cursor = page.next_cursor
+            page = _object(
+                self._call("GET", path, params={"limit": 500, "cursor": cursor})
+            )
+            rows.extend(page["items"])
+            cursor = page.get("next_cursor")
             if cursor is None:
                 break
         rows.sort(key=lambda r: (r["version_number"], r["created_at"]), reverse=True)
