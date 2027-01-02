@@ -2478,6 +2478,7 @@
               "browser",
               "stems",
               "demucs",
+              "stem_fission",
               "transcribe",
               "align",
               "matte_depth",
@@ -2645,6 +2646,7 @@
               "browser",
               "stems",
               "demucs",
+              "stem_fission",
               "transcribe",
               "align",
               "matte_depth"
@@ -2677,6 +2679,16 @@
           "media_id": {
             "title": "Media Id",
             "type": "string"
+          },
+          "stem_fission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StemFissionOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "stems": {
             "anyOf": [
@@ -11914,8 +11926,10 @@
               "scenes-playback",
               "scenes-social",
               "scenes-vocals",
+              "vocals",
               "stems",
               "demucs",
+              "stem_fission",
               "transcribe",
               "align",
               "matte_depth",
@@ -21834,6 +21848,33 @@
         "title": "StateSpec",
         "type": "object"
       },
+      "StemFissionOptions": {
+        "additionalProperties": false,
+        "description": "The stems of `demucs` at a higher quality, on an NVIDIA GPU.",
+        "properties": {
+          "model": {
+            "default": "small",
+            "description": "`large` separates only the vocals and needs 7.5 GiB of GPU memory.",
+            "enum": [
+              "small",
+              "large"
+            ],
+            "title": "Model",
+            "type": "string"
+          },
+          "stems": {
+            "default": "vocals",
+            "enum": [
+              "vocals",
+              "drums"
+            ],
+            "title": "Stems",
+            "type": "string"
+          }
+        },
+        "title": "StemFissionOptions",
+        "type": "object"
+      },
       "StemsOptions": {
         "additionalProperties": false,
         "description": "Lead and backing voices of a vocal stem.",
@@ -28777,7 +28818,7 @@
     },
     "/api/v1/compute/jobs": {
       "post": {
-        "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Scenes then deletes unused media.",
+        "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `stem_fission`: the same at a higher quality, only on a private worker with an NVIDIA GPU. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Scenes then deletes unused media.",
         "operationId": "queue_compute_job_api_v1_compute_jobs_post",
         "requestBody": {
           "content": {
@@ -28819,7 +28860,7 @@
         ],
         "x-access": "produce",
         "x-mcp": {
-          "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Scenes then deletes unused media.",
+          "description": "Run one operation on a trusted file on the paired machines. A public worker can also take `transcode` and `demucs`. Send options only in the field with the name of the kind. `transcode`: a video to an H.264 MP4. `stems`: lead and backing voices of a vocal stem, a tar with FLAC files. `demucs`: vocals and the rest, or drums, of a 44.1 kHz mix, a tar with WAV files. `stem_fission`: the same at a higher quality, only on a private worker with an NVIDIA GPU. `transcribe`: JSON with segments and word times of audio or video. `align`: JSON with the time of each known word (non-commercial model). `matte_depth`: subject matte and depth map for each frame of a video or an image, a tar with PNG files. `blender` and `browser`: up to 100 consecutive frames (frame to end_frame inclusive) of a packed .blend or a web animation, one PNG for each frame. Blender always renders with Cycles. A web animation (kind browser, with the browser settings) is a zip with index.html at its root and only relative assets; it has no network. Frame N shows N / fps seconds. The page sets the time with window.__scene = {seek(seconds), ready}: seek can return a promise, and ready is an optional promise. For a full shot, use enqueue_gpu_task instead: it makes a take. No Blender Python scripts or other code runs here. Requires permission to share this file with the workspace's devices. Never rents a GPU. Read the output media ID with read_compute, and download the result or attach it to a revision within 24 hours: Scenes then deletes unused media.",
           "name": "queue_compute_job",
           "open_world": true
         }

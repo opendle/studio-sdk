@@ -517,6 +517,7 @@ class ComputeJobOut(_Model):
         "browser",
         "stems",
         "demucs",
+        "stem_fission",
         "transcribe",
         "align",
         "matte_depth",
@@ -547,6 +548,7 @@ class ComputeRequest(_Request):
         "browser",
         "stems",
         "demucs",
+        "stem_fission",
         "transcribe",
         "align",
         "matte_depth",
@@ -554,6 +556,7 @@ class ComputeRequest(_Request):
     machine_id: str | None = None
     matte_depth: MatteDepthOptions | None = None
     media_id: str
+    stem_fission: StemFissionOptions | None = None
     stems: StemsOptions | None = None
     transcode: TranscodeOptions | None = None
     transcribe: TranscribeOptions | None = None
@@ -2273,8 +2276,10 @@ class PrivateJobOut(_Model):
         "scenes-playback",
         "scenes-social",
         "scenes-vocals",
+        "vocals",
         "stems",
         "demucs",
+        "stem_fission",
         "transcribe",
         "align",
         "matte_depth",
@@ -4238,6 +4243,13 @@ class StateSpec(_Model):
     terminal: bool = False
 
 
+class StemFissionOptions(_Request):
+    """The stems of `demucs` at a higher quality, on an NVIDIA GPU."""
+
+    model: Literal["small", "large"] = "small"
+    stems: Literal["vocals", "drums"] = "vocals"
+
+
 class StemsOptions(_Request):
     """Lead and backing voices of a vocal stem."""
 
@@ -5468,6 +5480,7 @@ __all__ = [
     "SongDraftTake",
     "SourceCredit",
     "StateSpec",
+    "StemFissionOptions",
     "StemsOptions",
     "StopApprovalRequest",
     "StopRunRequest",
